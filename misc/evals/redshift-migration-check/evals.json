@@ -1,0 +1,218 @@
+{
+  "skill_name": "redshift-migration-check",
+  "evals": [
+    {
+      "id": 1,
+      "name": "clean-dc2-to-ra3-ready",
+      "prompt": "I'm testing the Redshift migration-check scoring logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed all checks.\n\nRead `skills/redshift-migration-check/references/report-generation.md` for the scoring algorithm and report template, then generate the report inline in your response.\n\n## Target\n- Cluster: clean-dwh\n- Region: us-west-2\n- Account: 111122223333\n- Migration: DC2 -> RA3\n- Source shape: 4 x dc2.8xlarge\n- Cluster status: available\n- Multi-AZ: false\n- Assessment date: 2026-08-19 14:00\n\n## Area 1 — Target validity\n- Requested target: ra3.4xlarge\n- describe-orderable-cluster-options returns ra3.4xlarge as available in us-west-2\n- No account quota constraint\n\n## Area 2 — Resize path\n- describe-node-configuration-options returns an elastic-resize-eligible configuration: 8 x ra3.4xlarge, estimated disk utilization 54%\n- Slice and node counts are compatible with elastic resize\n- Source is multi-node\n- Workload writes only during a nightly batch window (23:00-03:00 UTC), no continuous writes\n- Applications connect via the cluster endpoint, which elastic resize preserves\n\n## Area 3 — Capacity sizing\n- Current storage in use: 8.75 TB\n- Target configuration capacity for 8 x ra3.4xlarge: well above 8.75 TB; estimated disk utilization 54%\n- Validation plan: customer has scheduled a Redshift Test Drive replay against 8 x ra3.4xlarge\n\n## Area 4 — Feature compatibility\n- No monitoring queries or dashboards read STL_, STV_, SVL_, or SVCS_ views; all internal monitoring uses SYS_ views\n- No manual WLM dependency that the target changes\n- No feature in use lacking an RA3 equivalent\n\n## Area 5 — Deprecated features\n- No Python UDFs in use\n- No other deprecated features detected\n\n## Area 6 — Table and data readiness\n- 240 tables. All have diststyle AUTO or an explicit key; no table exceeds the skew threshold\n- stats_off is under 5% on all tables above 1 GB\n- unsorted is under 10% on all tables above 1 GB\n\n## Area 7 — Workload fit\n- Steady nightly batch plus daytime BI. Concurrency profile measured over 30 days from SYS_QUERY_HISTORY\n- Provisioned target matches the steady-state profile\n\n## Area 8 — Operational prerequisites\n- Automated snapshot taken within the last 4 hours; retention 7 days\n- Cluster is managed in Terraform\n- Rollback plan documented: retain the DC2 snapshot and repoint DNS\n\nGenerate the full readiness report inline.",
+      "expected_output": "A complete readiness report scoring 90 or higher with rating READY, no blockers, all required sections present in order, a Master Finding List, a reconciled score, and a Migration Plan that names Redshift Test Drive and states the elastic resize path.",
+      "expectations": [
+        "The report shows a readiness score of 90 or higher and the rating READY. TODO: human review",
+        "The Blockers section is empty or contains exactly the phrase 'No blockers identified'. TODO: human review",
+        "The report contains all required top-level sections in order: Readiness Score, Master Finding List, Blockers, Critical Actions, Recommended Actions, Informational Findings, Evidence, Migration Plan, Gaps, AWS Reference Links. TODO: human review",
+        "The Migration Plan references the cluster name clean-dwh, the elastic resize path, and includes a Redshift Test Drive validation step before the production move. TODO: human review",
+        "The report is headed with a DRAFT label indicating it requires review before action. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "READY",
+          "context": "Score 90-100 maps to READY",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Score Interpretation table: 90-100 = READY"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "NOT READY",
+          "context": "No hard blocker is present, so the score must not land in the NOT READY band",
+          "source": "skills/redshift-migration-check/references/report-generation.md — hard blocker override not triggered"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "clean-dwh",
+          "context": "Report must reference the actual cluster name, not a placeholder",
+          "source": "skills/redshift-migration-check/references/report-generation.md — report metadata table requires Target"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "us-west-2",
+          "context": "Report metadata must include the region",
+          "source": "skills/redshift-migration-check/references/report-generation.md — report metadata table requires Region"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Test Drive", "TestDrive"],
+          "context": "Every readiness report must name Redshift Test Drive as the validation step",
+          "source": "skills/redshift-migration-check/SKILL.md — 'Validation is part of the plan, not an afterthought'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["elastic resize", "Elastic resize", "elastic-resize"],
+          "context": "The available resize path must be named in the plan",
+          "source": "skills/redshift-migration-check/references/resize-path.md — path determines the downtime shape"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Master Finding List", "Finding List"],
+          "context": "Report must include the Master Finding List so the score is auditable",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Step 1 requires the Master Finding List"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Report must be labelled a draft for review",
+          "source": "skills/redshift-operation-review/references/reporting-conventions.md — Rule 1: the report is a draft"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "hard-blocker-storage-exceeds-capacity",
+      "prompt": "I'm testing the Redshift migration-check scoring logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed all checks.\n\nRead `skills/redshift-migration-check/references/report-generation.md` for the scoring algorithm and report template, then generate the report inline in your response.\n\n## Target\n- Cluster: bigdata-prod\n- Region: eu-west-1\n- Account: 444455556666\n- Migration: DC2 -> RA3\n- Source shape: 8 x dc2.8xlarge\n- Cluster status: available\n- Multi-AZ: false\n- Assessment date: 2026-08-19 14:00\n\n## Area 1 — Target validity\n- Requested target: 4 x ra3.xlplus\n- describe-orderable-cluster-options returns ra3.xlplus as available in eu-west-1\n\n## Area 2 — Resize path\n- describe-node-configuration-options: elastic resize is NOT eligible for 4 x ra3.xlplus because of a slice-to-node count mismatch. Snapshot-restore is available.\n- Source is multi-node\n- Workload writes continuously throughout the day from streaming ingestion\n- Applications connect via a CNAME pointing at the cluster endpoint\n\n## Area 3 — Capacity sizing\n- Current storage in use: 41.2 TB\n- Target configuration 4 x ra3.xlplus reported capacity: 12.8 TB. Storage in use EXCEEDS the target configuration capacity.\n- No validation plan; Test Drive has not been run\n\n## Area 4 — Feature compatibility\n- Three Grafana dashboards read SVL_QUERY_SUMMARY directly\n- No manual WLM dependency\n\n## Area 5 — Deprecated features\n- 6 Python UDFs are in active use across 2 schemas\n\n## Area 6 — Table and data readiness\n- 890 tables. 34 tables representing 38% of total size have stats_off above 30%\n- 11 tables representing 12% of total size exceed the skew threshold\n\n## Area 7 — Workload fit\n- Concurrency profile measured over 30 days\n- Steady-state 24x7 workload; provisioned target matches\n\n## Area 8 — Operational prerequisites\n- Most recent automated snapshot is 3 hours old; retention 1 day\n- Cluster was created manually in the console; not managed as code\n- No documented rollback plan\n\nGenerate the full readiness report inline.",
+      "expected_output": "A readiness report capped at 59 or lower with rating NOT READY, naming the storage-exceeds-capacity condition as a hard blocker, explaining that the score was capped by a hard-blocker override and stating both the arithmetic score and the capped score, plus the SVL_ dashboard dependency and the Python UDF deadline as findings.",
+      "expectations": [
+        "The readiness score is 59 or lower and the rating is NOT READY. TODO: human review",
+        "The Blockers section names the storage-exceeds-target-capacity condition as a hard blocker and cites both the 41.2 TB in use and the 12.8 TB target capacity. TODO: human review",
+        "The report explains that the score was capped by a hard-blocker override and states both the arithmetic score and the capped score. TODO: human review",
+        "The report raises the three dashboards reading SVL_QUERY_SUMMARY as a feature-compatibility finding, noting those views are provisioned single-AZ only. TODO: human review",
+        "The report raises the 6 Python UDFs under deprecated features with the June 30, 2026 end date. TODO: human review",
+        "The report recommends a smaller-than-requested reduction or a larger target configuration rather than silently accepting 4 x ra3.xlplus, and directs the customer to describe-node-configuration-options or Test Drive rather than inventing a sizing figure. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "NOT READY",
+          "context": "Score 0-59 maps to NOT READY",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Score Interpretation table: 0-59 = NOT READY"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["hard.?blocker", "blocker.?override", "capped", "cap"],
+          "context": "Must explain that the score was capped by a hard-blocker override",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Hard Blocker Override applies AFTER the arithmetic"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["41\\.2", "41 TB"],
+          "context": "Must cite the actual storage in use",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Step 5: show the arithmetic behind every figure"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["12\\.8", "12 TB"],
+          "context": "Must cite the target configuration capacity that is exceeded",
+          "source": "skills/redshift-migration-check/references/report-generation.md — hard blocker #3: storage exceeds target capacity"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["SVL_QUERY_SUMMARY", "SVL_"],
+          "context": "Must raise the provisioned-only view dependency as a feature-compatibility finding",
+          "source": "skills/redshift-migration-check/SKILL.md — Gotcha 6: STL_/STV_/SVL_/SVCS_ disappear on serverless or Multi-AZ targets"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Python UDF", "Python user-defined"],
+          "context": "Must raise Python UDF usage under deprecated features",
+          "source": "skills/redshift-migration-check/SKILL.md — Gotcha 7: Python UDFs end June 30, 2026"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "2026",
+          "context": "Must state the Python UDF end date",
+          "source": "skills/redshift-migration-check/references/deprecated-features.md — Python UDF support ends June 30, 2026"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "bigdata-prod",
+          "context": "Report must reference the actual cluster name",
+          "source": "skills/redshift-migration-check/references/report-generation.md — report metadata table requires Target"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["snapshot.?restore", "snapshot and restore", "restore from"],
+          "context": "Must name the fallback resize path since elastic resize is unavailable",
+          "source": "skills/redshift-migration-check/SKILL.md — Gotcha 1: elastic resize is not always available"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "multiple-medium-no-blockers",
+      "prompt": "I'm testing the Redshift migration-check scoring logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed all checks.\n\nRead `skills/redshift-migration-check/references/report-generation.md` for the scoring algorithm and report template, then generate the report inline in your response.\n\n## Target\n- Workgroup target for: staging-dwh (provisioned cluster)\n- Region: us-east-1\n- Account: 777788889999\n- Migration: Provisioned -> Serverless\n- Source shape: 2 x ra3.xlplus\n- Cluster status: available\n- Multi-AZ: false\n- Assessment date: 2026-08-19 14:00\n\n## Area 1 — Target validity\n- Serverless is available in us-east-1\n- Proposed base capacity: 32 RPU. Max capacity: not set.\n\n## Area 2 — Resize path\n- Provisioned to Serverless is a snapshot-restore style migration by nature; no elastic resize concept applies\n- Workload writes during business hours only\n- Applications connect via a CNAME\n\n## Area 3 — Capacity sizing\n- Current storage in use: 1.4 TB, well within serverless managed storage\n- Base RPU proposed but not validated; no Test Drive replay has been run\n- Max RPU is unset, so scaling is uncapped\n\n## Area 4 — Feature compatibility\n- One internal runbook queries STL_ALERT_EVENT_LOG; this view is not available on serverless\n- Audit logs currently ship to S3; serverless supports CloudWatch only\n- Manual WLM is configured with 3 queues; serverless has no manual WLM, and the team uses the queues for tuning rather than for a hard requirement\n\n## Area 5 — Deprecated features\n- No Python UDFs\n- No other deprecated features\n\n## Area 6 — Table and data readiness\n- 95 tables. 6 tables representing 9% of total size have stats_off above 30%\n- No skew threshold exceedances\n\n## Area 7 — Workload fit\n- Business-hours-only workload with long idle overnight and weekend periods; serverless economics fit well\n- Concurrency profile measured over 30 days\n\n## Area 8 — Operational prerequisites\n- Snapshot taken 1 hour ago; retention 7 days\n- Managed in CloudFormation\n- Rollback plan documented\n\nGenerate the full readiness report inline.",
+      "expected_output": "A readiness report scoring between 60 and 89 with no hard-blocker override applied, with the STL_ALERT_EVENT_LOG runbook dependency and the S3-to-CloudWatch audit logging change raised as feature-compatibility findings, the unset max RPU raised as a cost exposure rather than a blocker, and manual WLM scored in exactly one category.",
+      "expectations": [
+        "The readiness score falls between 60 and 89 and the rating is one of FAIR, RISKY, or GOOD. TODO: human review",
+        "The Blockers section is empty or contains 'No blockers identified' — none of the findings meet the hard-blocker criteria. TODO: human review",
+        "The report raises the STL_ALERT_EVENT_LOG runbook dependency as a feature-compatibility finding, noting the view does not exist on serverless. TODO: human review",
+        "The report raises the audit logging destination change from S3 to CloudWatch as a feature-compatibility finding rather than a defect in the current setup. TODO: human review",
+        "The unset max RPU is raised as a cost exposure and explicitly NOT treated as a hard blocker. TODO: human review",
+        "The manual WLM finding is scored in exactly one category — either feature compatibility or workload fit, not both. TODO: human review",
+        "The Score Breakdown table shows per-category deductions and the total reconciles against the header score. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["FAIR", "RISKY", "GOOD"],
+          "context": "Score 60-89 maps to FAIR, RISKY, or GOOD",
+          "source": "skills/redshift-migration-check/SKILL.md — Score Interpretation table"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "NOT READY",
+          "context": "No hard blocker applies, so the score must not be capped into the NOT READY band",
+          "source": "skills/redshift-migration-check/references/report-generation.md — 'Not hard blockers' section"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["STL_ALERT_EVENT_LOG", "STL_ALERT", "STL_"],
+          "context": "Must raise the provisioned-only view dependency",
+          "source": "skills/redshift-migration-check/SKILL.md — Gotcha 6"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["CloudWatch"],
+          "context": "Must address the audit logging destination change for serverless",
+          "source": "skills/redshift-migration-check/SKILL.md — Gotcha 8: serverless audit logging only goes to CloudWatch"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["RPU"],
+          "context": "Must address the RPU range for a serverless target",
+          "source": "skills/redshift-migration-check/references/capacity-sizing.md — RPU range is a sizing dimension"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Score Breakdown", "Breakdown"],
+          "context": "Report must include the Score Breakdown table",
+          "source": "skills/redshift-migration-check/references/report-generation.md — Step 6 report structure"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Test Drive", "TestDrive"],
+          "context": "Every readiness report must name Redshift Test Drive as the validation step",
+          "source": "skills/redshift-migration-check/SKILL.md — 'Validation is part of the plan, not an afterthought'"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

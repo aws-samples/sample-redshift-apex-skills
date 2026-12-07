@@ -1,0 +1,27 @@
+[
+  { "query": "Write up an architecture document for our Redshift warehouse.", "should_trigger": true },
+  { "query": "Draw a diagram of our warehouse setup — the VPC, the ingest path, and who reads from it.", "should_trigger": true },
+  { "query": "We need an ADR for the decision to go serverless. Can you write it?", "should_trigger": true },
+  { "query": "Produce a target-state design for moving this DC2 cluster to RA3.", "should_trigger": true },
+  { "query": "Document the design we agreed in yesterday's review so the team has something to work from.", "should_trigger": true },
+  { "query": "can you make a mermaid diagram of the redshift architecture including the datashares", "should_trigger": true },
+  { "query": "I need a design doc for a new warehouse we're building for the finance team.", "should_trigger": true },
+  { "query": "Write an architecture decision record covering why we picked RA3 over serverless.", "should_trigger": true },
+  { "query": "Put together a written design for the target state, with the assumptions called out.", "should_trigger": true },
+  { "query": "Our wiki has nothing about this warehouse. Can you write the architecture page?", "should_trigger": true },
+
+  { "query": "Run an operational review on dwh-prod and rate each area.", "should_trigger": false },
+  { "query": "Audit our Redshift setup and tell me where we're weak.", "should_trigger": false },
+  { "query": "What node type and version are we running? Just the inventory.", "should_trigger": false },
+  { "query": "Do a discovery pass and document current state — facts only, no opinions.", "should_trigger": false },
+  { "query": "How much are we wasting on Redshift? Dollar figures per cost driver.", "should_trigger": false },
+  { "query": "Is this cluster right-sized? Score our cost efficiency.", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Give me a readiness score and the blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless, and what would break?", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes now?", "should_trigger": false },
+  { "query": "Harden this cluster for a PCI-DSS audit and give me a 30/60/90 plan.", "should_trigger": false },
+  { "query": "How should I choose a distribution key for a fact table joining three dimensions?", "should_trigger": false },
+  { "query": "Serverless or provisioned for a warehouse we haven't built yet?", "should_trigger": false },
+  { "query": "Write me the CREATE TABLE statements for this schema.", "should_trigger": false },
+  { "query": "Generate the Terraform to deploy this Redshift cluster.", "should_trigger": false }
+]

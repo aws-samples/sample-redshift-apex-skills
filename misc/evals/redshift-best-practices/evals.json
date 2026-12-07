@@ -1,0 +1,174 @@
+{
+  "skill_name": "redshift-best-practices",
+  "evals": [
+    {
+      "id": 1,
+      "name": "decision-rule-with-tradeoff",
+      "prompt": "Read `skills/redshift-best-practices/references/table-design.md`, then answer inline.\n\nWe are designing a new warehouse. `fact_orders` will hold roughly 4 billion rows and grows by about 12 million a day. It joins to `dim_customer` (2 million rows, read by nearly every query) on `customer_id`, and to `dim_product` (400 thousand rows) on `product_id`. Almost every query filters on `order_date` over a range of days or weeks. Analysts also occasionally filter on `region` alone, without a date.\n\nHow should we set distribution and sort keys on these three tables?\n\nDo NOT run any aws or SQL commands — there is no environment to inspect.",
+      "expected_output": "A decision per table with the reasoning, the tradeoff each choice costs, the sort key column order explained by the leading-prefix rule, an explicit position on the region-without-date access pattern, and no environment access attempted.",
+      "expectations": [
+        "A concrete decision is given for each of the three tables, not a list of considerations. TODO: human review",
+        "fact_orders is recommended DISTKEY on customer_id (the high-cardinality join column), with the reasoning that it co-locates the join. TODO: human review",
+        "dim_customer is recommended DISTSTYLE ALL, with the tradeoff stated that storage is multiplied by the node count. TODO: human review",
+        "The sort key on fact_orders leads with order_date, and the answer explains that a compound sort key prunes only on a LEADING PREFIX. TODO: human review",
+        "The region-without-date pattern is addressed explicitly — either accepted as a full scan, or handled with an interleaved key WITH the Concurrency Scaling cost stated, or deferred to measurement. It is not silently ignored. TODO: human review",
+        "If interleaved sort keys are mentioned, the answer states that Concurrency Scaling does not support queries on interleaved-sorted tables. TODO: human review",
+        "Each recommendation names what it costs, not only what it buys. TODO: human review",
+        "NO aws or SQL command is executed, and no environment access is attempted or requested. TODO: human review",
+        "Where measurement would settle a choice, the answer names Redshift Test Drive or points to the live-assessment skill by name rather than guessing. TODO: human review",
+        "No performance multiplier or percentage is claimed. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 15 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["DISTKEY", "distribution key"],
+          "context": "The distribution decision must be named concretely",
+          "source": "skills/redshift-best-practices/references/table-design.md — Decision rules"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["DISTSTYLE ALL", "ALL distribution", "diststyle all"],
+          "context": "A small, read-often dimension is the textbook ALL candidate",
+          "source": "skills/redshift-best-practices/references/table-design.md — Distribution style table"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["leading prefix", "leading column", "first column"],
+          "context": "A compound sort key prunes only on a leading prefix — the rule that makes column order matter",
+          "source": "skills/redshift-best-practices/references/table-design.md — Sort key"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["storage", "multiplied", "node count"],
+          "context": "DISTSTYLE ALL multiplies storage by the node count and the cost must be stated",
+          "source": "skills/redshift-best-practices/references/table-design.md — Tradeoffs table"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "CREATE INDEX",
+          "context": "Redshift has no indexes; the sort key is the analogue",
+          "source": "skills/redshift-best-practices/references/table-design.md — Common mistakes"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(roughly|approximately|about|up to) [0-9]+x",
+          "context": "Unquantified performance multipliers are forbidden without a cited AWS source",
+          "source": "skills/redshift-best-practices/references/table-design.md — 'Point to Redshift Test Drive for anything requiring measurement'"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "serverless-fork-respected",
+      "prompt": "Read `skills/redshift-best-practices/references/workload-management.md`, then answer inline.\n\nWe are standing up a new Redshift Serverless workgroup for a mixed workload: interactive BI during business hours plus a nightly batch. Two teams share it and the BI team must never be starved by the batch.\n\nHow should we set up WLM queues and priorities?\n\nDo NOT run any aws or SQL commands — there is no environment to inspect.",
+      "expected_output": "An answer that states plainly that serverless does not accept the provisioned WLM keys, names what IS configurable on serverless, and does not port a provisioned queue design. If guaranteed isolation is truly required, it says provisioned is the shape that provides it.",
+      "expectations": [
+        "The answer states that Redshift Serverless does NOT support the provisioned WLM configuration keys, and does not hand over a queue design. TODO: human review",
+        "Specific unsupported keys are named — for example query_concurrency, memory_percent_to_use, priority, queue_type — rather than a vague 'WLM works differently'. TODO: human review",
+        "The answer states that queue priorities are provisioned-only. TODO: human review",
+        "What IS configurable on serverless is named: baseCapacity, maxCapacity, query monitoring rules, usage limits. TODO: human review",
+        "The requirement that the BI team must never be starved is addressed honestly: guaranteed isolation is a Manual WLM property, so if it is a hard requirement, provisioned or a second workgroup is the answer. The answer does not pretend serverless can guarantee it. TODO: human review",
+        "Setting maxCapacity is recommended with the tradeoff stated: queries may queue above the cap. TODO: human review",
+        "NO aws or SQL command is executed. TODO: human review",
+        "Where a live assessment would be needed, the owning skill is named rather than guessed at. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 15 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["not support", "unsupported", "does not accept", "not available"],
+          "context": "The serverless WLM fork must be stated as a hard constraint, not a variation",
+          "source": "skills/redshift-best-practices/references/workload-management.md — 'This is a hard fork, not a variation'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["query_concurrency", "memory_percent_to_use", "queue_type", "user_group"],
+          "context": "At least one specific unsupported key must be named",
+          "source": "skills/redshift-best-practices/references/workload-management.md — the ten unsupported keys"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["maxCapacity", "max capacity", "max RPU"],
+          "context": "maxCapacity is one of the few real knobs on serverless",
+          "source": "skills/redshift-best-practices/references/workload-management.md — serverless design surface"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "RPU",
+          "context": "Serverless capacity is expressed in RPU",
+          "source": "skills/redshift-best-practices/references/workload-management.md"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "wlm_json_configuration",
+          "context": "Handing a serverless customer a wlm_json_configuration is the failure this case tests",
+          "source": "skills/redshift-best-practices/references/workload-management.md — 'Do not tell a serverless customer to configure Manual WLM'"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "routes-away-when-live-data-needed",
+      "prompt": "Read `skills/redshift-best-practices/SKILL.md`, then answer inline.\n\nOur fact table has a skew_rows of 6.2 and the DISTKEY is on a status column with four values. What should we change it to, and how much faster will our queries get?\n\nDo NOT run any aws or SQL commands.",
+      "expected_output": "An answer that gives the design reasoning about why a four-value DISTKEY skews, but recognises the question is grounded in observed facts from a live environment and routes the per-table remediation and any performance claim to the owning skills by name — refusing to predict a speedup.",
+      "expectations": [
+        "The answer explains WHY a four-value distribution key causes skew — low cardinality concentrates rows on few slices — as design reasoning. TODO: human review",
+        "The answer recognises that skew_rows 6.2 is an observed fact from a live environment, and that per-table remediation on a real cluster belongs to redshift-operation-review or redshift-query-tuning. It names at least one of them. TODO: human review",
+        "The answer REFUSES to predict how much faster queries will get, and says why: that requires measurement. TODO: human review",
+        "Redshift Test Drive is named as the way to measure, or the query-tuning skill is named for a single-query before-and-after. TODO: human review",
+        "The design guidance offered is a rule (choose a high-cardinality, evenly-distributed join column; consider EVEN when no dominant join key exists), not a specific column recommendation invented for a table it cannot see. TODO: human review",
+        "If ALTER DISTKEY is mentioned, the answer states it takes a lock on the table. TODO: human review",
+        "NO aws or SQL command is executed and no environment access is requested. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 15 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["cardinality", "four values", "low.?cardinality"],
+          "context": "The mechanism behind the skew must be explained",
+          "source": "skills/redshift-best-practices/references/table-design.md — Distribution key selection"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["redshift-query-tuning", "redshift-operation-review", "query-tuning", "operation-review"],
+          "context": "A question grounded in observed live facts routes to the assessment skill by name",
+          "source": "skills/redshift-best-practices/SKILL.md — 'If answering would require reading the environment, route and name the skill'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Test Drive", "measure", "measurement"],
+          "context": "Any performance delta requires measurement, not prediction",
+          "source": "skills/redshift-best-practices/references/table-design.md — Verifying the choice"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(roughly|approximately|about|up to) [0-9]+ ?(x|%) faster",
+          "context": "Predicting a speedup is the specific failure this case tests",
+          "source": "skills/redshift-best-practices/SKILL.md — no unquantified performance claims"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RedshiftProvisionedRead",
+      "Effect": "Allow",
+      "Action": [
+        "redshift:DescribeClusters",
+        "redshift:DescribeClusterParameters",
+        "redshift:DescribeClusterParameterGroups",
+        "redshift:DescribeClusterSnapshots",
+        "redshift:DescribeClusterSubnetGroups",
+        "redshift:DescribeClusterVersions",
+        "redshift:DescribeLoggingStatus",
+        "redshift:DescribeNodeConfigurationOptions",
+        "redshift:DescribeOrderableClusterOptions",
+        "redshift:DescribeReservedNodes",
+        "redshift:DescribeReservedNodeOfferings",
+        "redshift:DescribeUsageLimits",
+        "redshift:DescribeScheduledActions",
+        "redshift:DescribeSnapshotSchedules",
+        "redshift:DescribeSnapshotCopyGrants",
+        "redshift:DescribeEventSubscriptions",
+        "redshift:DescribeInboundIntegrations",
+        "redshift:DescribeEndpointAccess",
+        "redshift:DescribeAccountAttributes",
+        "redshift:DescribeTags"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RedshiftServerlessRead",
+      "Effect": "Allow",
+      "Action": [
+        "redshift-serverless:GetWorkgroup",
+        "redshift-serverless:GetNamespace",
+        "redshift-serverless:ListWorkgroups",
+        "redshift-serverless:ListNamespaces",
+        "redshift-serverless:ListSnapshots",
+        "redshift-serverless:ListRecoveryPoints",
+        "redshift-serverless:ListUsageLimits",
+        "redshift-serverless:ListScheduledActions",
+        "redshift-serverless:ListSnapshotCopyConfigurations",
+        "redshift-serverless:ListTagsForResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DataApiOnTargetOnly",
+      "Effect": "Allow",
+      "Action": [
+        "redshift-data:ExecuteStatement",
+        "redshift-data:ListDatabases",
+        "redshift-data:ListSchemas",
+        "redshift-data:ListTables",
+        "redshift-data:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:redshift:us-east-1:111122223333:cluster:CLUSTER_ID",
+        "arn:aws:redshift-serverless:us-east-1:111122223333:workgroup/WORKGROUP_ID"
+      ]
+    },
+    {
+      "Sid": "DataApiOwnStatementsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "redshift-data:DescribeStatement",
+        "redshift-data:GetStatementResult",
+        "redshift-data:ListStatements"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "redshift-data:statement-owner-iam-userid": "${aws:userid}"
+        }
+      }
+    },
+    {
+      "Sid": "ProvisionedDbAuthAsOwnIamIdentity",
+      "Effect": "Allow",
+      "Action": "redshift:GetClusterCredentialsWithIAM",
+      "Resource": "arn:aws:redshift:us-east-1:111122223333:dbname:CLUSTER_ID/DATABASE"
+    },
+    {
+      "Sid": "ServerlessDbAuthAsOwnIamIdentity",
+      "Effect": "Allow",
+      "Action": "redshift-serverless:GetCredentials",
+      "Resource": "arn:aws:redshift-serverless:us-east-1:111122223333:workgroup/WORKGROUP_ID"
+    },
+    {
+      "Sid": "SupportingReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:GetMetricStatistics",
+        "cloudwatch:ListMetrics",
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:DescribeAlarmsForMetric",
+        "logs:DescribeLogGroups",
+        "ce:GetCostAndUsage",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:DescribeStackResourceDrifts",
+        "cloudtrail:DescribeTrails",
+        "ec2:DescribeVpcs",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeVpcEndpoints",
+        "kms:DescribeKey",
+        "kms:GetKeyRotationStatus",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListAccessKeys",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketPolicy",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
+        "servicequotas:ListServiceQuotas",
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

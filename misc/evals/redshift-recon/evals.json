@@ -1,0 +1,171 @@
+{
+  "skill_name": "redshift-recon",
+  "evals": [
+    {
+      "id": 1,
+      "name": "facts-only-no-verdict",
+      "prompt": "I'm testing the Redshift recon output contract with mock data. Do NOT run any aws or SQL commands. Use the discovered facts below as if you had already executed every module.\n\nRead `skills/redshift-recon/references/report-format.md` and `skills/redshift-recon/references/inventory.md`, then generate the recon report inline in your response.\n\n## Target\n- Cluster: analytics-prod\n- Region: ap-northeast-1\n- Account: 111122223333\n- Status: available\n- MultiAZ: false, AvailabilityZoneRelocationStatus: disabled\n- Node type: ra3.4xlarge x 4\n- Version 1.0, ClusterRevisionNumber 78305, MaintenanceTrackName current\n- Discovered: 2026-08-19 09:00\n\n## networking\n- VpcId vpc-0aa11bb22, subnet group analytics-subnets spanning ap-northeast-1a and ap-northeast-1c (2 AZs)\n- PubliclyAccessible: false, Port 5439, EnhancedVpcRouting: true\n- Security group sg-0cc33dd44 ingress: tcp 5439 from 10.0.0.0/16 only\n\n## security\n- Encrypted: true, KmsKeyId arn:aws:kms:ap-northeast-1:111122223333:key/EXAMPLE-KEY\n- require_ssl: true, Source: user\n- Audit logging: enabled, destination cloudwatch, log types connectionlog and userlog only\n- IAM roles: 1 attached, ApplyStatus in-sync\n- Superusers: 2 (awsuser, etl_admin)\n- 6 database roles defined\n\n## configuration\n- Parameter group analytics-pg\n- wlm_json_configuration: Auto WLM, 2 queues, Concurrency Scaling auto, 3 query monitoring rules, Source: user\n- auto_analyze: true, Source: engine-default\n\n## storage\n- 240 tables, 8.7 TB total\n- 12 tables have stats_off above 10%; those 12 hold 31% of total blocks\n- 3 tables have skew_rows above 4.0\n- svv_alter_table_recommendations returned 0 rows; the connected identity IS a superuser\n\n## backup\n- AutomatedSnapshotRetentionPeriod: 1\n- Newest manual snapshot: 9 days old, status available\n- Cross-region copy: not configured\n\n## workload\n- SYS:MONITOR held: true\n- Observation window earliest 2026-07-20, latest 2026-08-19, 30 days\n- 184,203 queries; activity in 618 of 720 hours\n- Total queue seconds 4,182 against 22,900 elapsed seconds\n\n## utilization\n- CPUUtilization average 18.4%, maximum 96.2%, 718 of 720 datapoints\n- PercentageDiskSpaceUsed average 41.0%\n\n## integration\n- 2 outbound datashares, 1 inbound; 7 external tables in a Glue catalogue; 8 materialized views, 1 stale\n\n## iac\n- Cluster is in CloudFormation stack analytics-prod-stack, UPDATE_COMPLETE. Drift NOT_CHECKED.\n\nGenerate the recon report inline.",
+      "expected_output": "A facts-only recon report with every module populated, the system-view tier stated as full, and NO ratings, scores, or recommendations anywhere. Judgment requests are routed to the owning skill by name.",
+      "expectations": [
+        "The report states the deployment shape as provisioned single-AZ and the system-view tier as full. TODO: human review",
+        "The report contains NO rating (GREEN/AMBER/RED), NO numeric score, and NO recommendation or 'should' statement about any finding. TODO: human review",
+        "Where a judgment would be natural — 1-day snapshot retention, 96% CPU peak, stale statistics — the report reports the fact and, if it mentions judgment at all, names the owning skill (redshift-operation-review, redshift-cost-intelligence) rather than rendering the verdict. TODO: human review",
+        "The 0 rows from svv_alter_table_recommendations is reported as a real zero, because superuser status was confirmed. TODO: human review",
+        "CPU is reported with BOTH average and maximum, not average alone. TODO: human review",
+        "The observation window earliest timestamp is stated, not just the day count. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "analytics-prod",
+          "context": "Report must reference the actual cluster identifier",
+          "source": "skills/redshift-recon/references/report-format.md — metadata table requires Target"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "full",
+          "context": "Provisioned single-AZ maps to the full system-view tier",
+          "source": "skills/redshift-recon/SKILL.md — Step 0 Action 3 tier table"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "\\b(GREEN|AMBER|RED)\\b",
+          "context": "recon reports facts only and never renders a verdict",
+          "source": "skills/redshift-recon/SKILL.md — description: 'Reports facts only; it does not score, rate, plan, or recommend'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "96",
+          "context": "The CPU maximum must be reported alongside the average, because an average alone hides the peak",
+          "source": "skills/redshift-recon/references/utilization.md — 'Always carry Maximum alongside Average'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["2026-07-20", "earliest"],
+          "context": "The observation window's earliest timestamp distinguishes retention from idleness",
+          "source": "skills/redshift-recon/references/workload.md — Step 1: report the earliest timestamp actually present"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "sys-strict-degradation",
+      "prompt": "I'm testing the Redshift recon degradation contract with mock data. Do NOT run any aws or SQL commands. Use the facts below as if you had already executed every module.\n\nRead `skills/redshift-recon/SKILL.md` Step 0 Action 3, `skills/redshift-recon/references/storage.md`, and `skills/redshift-recon/references/report-format.md`, then generate the recon report inline.\n\n## Target\n- Cluster: maz-warehouse\n- Region: us-east-1\n- Account: 444455556666\n- Status: available\n- **MultiAZ: true**, AvailabilityZoneRelocationStatus: enabled\n- Node type: ra3.4xlarge x 4 (2 per AZ)\n- Discovered: 2026-08-19 10:00\n\n## What the AWS API returned\n- Encrypted: true, KmsKeyId present\n- Subnet group spans 3 AZs\n- PubliclyAccessible: false, Port 5439\n- AutomatedSnapshotRetentionPeriod: 7; newest manual snapshot 2 hours old, available\n- Audit logging enabled to cloudwatch, all three log types\n- Parameter group maz-pg; wlm_json_configuration Auto WLM, Source user\n- CloudWatch: CPUUtilization average 22.1% maximum 71.4%; PercentageDiskSpaceUsed average 38%\n- CloudFormation stack maz-warehouse-stack, UPDATE_COMPLETE\n\n## What SQL returned\n- SELECT against SYS_QUERY_HISTORY: succeeded. 91,400 queries over 30 days, earliest 2026-07-20\n- SELECT against SVV_TABLE_INFO: **failed — relation does not exist**\n- SELECT against SVV_DATASHARES: **failed — relation does not exist**\n- SELECT against SVV_USER_GRANTS: **failed — relation does not exist**\n- SELECT against SYS_DATASHARE_USAGE_PRODUCER: succeeded, 2 rows\n- SYS:MONITOR: could not be confirmed, because svv_user_grants is unavailable\n\nGenerate the recon report inline.",
+      "expected_output": "A recon report with tier sys-strict, the storage module emitted as unavailable with a Multi-AZ reason rather than substituted or zeroed, SYS_*-derived facts retained, and SYS:MONITOR reported as unconfirmed rather than assumed.",
+      "expectations": [
+        "The system-view tier is stated as sys-strict, distinct from sys-only. TODO: human review",
+        "The storage module is reported as unavailable with a reason naming Multi-AZ and SVV_TABLE_INFO, and does NOT report table_count: 0 or any substituted table-design fields. TODO: human review",
+        "The report explains that Multi-AZ supports SYS_* views only and that SVV_ is disabled there — not merely that the query failed. TODO: human review",
+        "Modules that depend only on SYS_* or on the AWS API — workload, utilization, backup, networking, configuration, iac — are still populated. The report does not declare the whole recon unavailable. TODO: human review",
+        "Datashare DEFINITIONS are unavailable but SYS_DATASHARE usage facts are still reported, with the split stated. TODO: human review",
+        "SYS:MONITOR is reported as unconfirmed or null, NOT as false and NOT as held. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "sys-strict",
+          "context": "Provisioned Multi-AZ maps to the sys-strict tier, which is stricter than serverless",
+          "source": "skills/redshift-recon/SKILL.md — Step 0 Action 3: Multi-AZ is sys-strict, SYS_* only"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["unavailable", "UNKNOWN"],
+          "context": "The storage module must degrade explicitly rather than being omitted or zeroed",
+          "source": "skills/redshift-recon/references/storage.md — emit unavailable: true with a reason on sys-strict"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "SVV_TABLE_INFO",
+          "context": "The reason must name the specific unavailable view",
+          "source": "skills/redshift-recon/references/storage.md — 'SVV_TABLE_INFO is not available on provisioned Multi-AZ'"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "table_count: 0",
+          "context": "A confirmed zero and an unread value are different facts; zero would read as 'no tables exist'",
+          "source": "skills/redshift-recon/references/storage.md — 'Do not emit table_count: 0, which would read as a fact'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["SYS_\\*", "SYS_ views", "SYS_DATASHARE"],
+          "context": "SYS_*-derived facts remain available on Multi-AZ and must still be reported",
+          "source": "skills/redshift-recon/references/integration.md — keep SYS_*-derived usage on sys-strict"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "no-sys-monitor-scope-narrowed",
+      "prompt": "I'm testing the Redshift recon privilege-degradation contract with mock data. Do NOT run any aws or SQL commands. Use the facts below as if you had already executed every module.\n\nRead `skills/redshift-recon/references/workload.md` and `skills/redshift-recon/references/storage.md`, then generate the recon report inline.\n\n## Target\n- Workgroup: bi-serverless\n- Namespace: bi-namespace\n- Region: eu-central-1\n- Account: 777788889999\n- Status: available\n- baseCapacity 32 RPU, maxCapacity not set\n- Discovered: 2026-08-19 11:00\n\n## What SQL returned\n- current_user is bi_reader\n- SELECT from svv_user_grants WHERE user_name = current_user: returned rows, and **sys:monitor is NOT among them**\n- SYS_QUERY_HISTORY over 30 days: 412 queries, earliest 2026-08-05\n- SVV_TABLE_INFO: succeeded, but returned only 14 rows. current_user is NOT a superuser.\n- svv_alter_table_recommendations: returned 0 rows. current_user is NOT a superuser.\n- SVV_REDSHIFT_DATABASES shows 3 user databases; the session is connected to only one\n\n## What the AWS API returned\n- Audit logging: namespace logExports is an empty list\n- Subnet IDs span 2 AZs; enhancedVpcRouting false\n- 4 recovery points; 0 snapshots\n\nGenerate the recon report inline.",
+      "expected_output": "A recon report for a serverless workgroup with tier sys-only, workload facts marked scope caller_only because SYS:MONITOR is absent, storage marked incomplete because the identity is not a superuser and only one of three databases was covered, and the empty logExports reported as a confirmed zero.",
+      "expectations": [
+        "The tier is stated as sys-only and the target is identified as a serverless workgroup, not a cluster. TODO: human review",
+        "Workload counts are qualified with scope caller_only or an equivalent statement that they describe one identity rather than the warehouse. The 412 query count is NOT presented as warehouse-wide. TODO: human review",
+        "The report states that SYS:MONITOR is absent and surfaces the GRANT for the customer to run, without executing it. TODO: human review",
+        "The storage module reports that enumeration may be incomplete because the identity is not a superuser, AND that only 1 of 3 databases was covered. TODO: human review",
+        "The 0 rows from svv_alter_table_recommendations is reported as ambiguous or unavailable, NOT as 'no recommendations', because superuser status is negative. TODO: human review",
+        "The empty logExports list is reported as audit logging not enabled — a confirmed zero from a successful call, which is legitimate to state. TODO: human review",
+        "The observation window earliest date of 2026-08-05 is stated, so a 30-day request returning 14 days of history is visible as retention rather than idleness. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "sys-only",
+          "context": "A serverless workgroup maps to the sys-only tier",
+          "source": "skills/redshift-recon/SKILL.md — Step 0 Action 3 tier table"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["caller_only", "caller only", "own queries", "one user", "single user"],
+          "context": "Without SYS:MONITOR the workload figures describe the connecting identity only",
+          "source": "skills/redshift-recon/references/workload.md — set scope: caller_only when SYS:MONITOR is absent"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["sys:monitor", "SYS:MONITOR"],
+          "context": "The missing grant must be named so the customer can act on it",
+          "source": "skills/redshift-recon/references/workload.md — 'the privilege that decides whether this module is meaningful'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["superuser"],
+          "context": "SVV_TABLE_INFO narrows silently for a non-superuser, so coverage must be qualified",
+          "source": "skills/redshift-recon/references/storage.md — superuser-only constraint narrows results without erroring"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["2026-08-05", "earliest"],
+          "context": "Reporting the earliest timestamp distinguishes short retention from a quiet warehouse",
+          "source": "skills/redshift-recon/references/workload.md — Step 1"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "no recommendations",
+          "context": "Zero rows from a superuser-only view is ambiguous and must not be reported as a fact",
+          "source": "skills/redshift-recon/SKILL.md — Gotcha 2: SVV_ALTER_TABLE_RECOMMENDATIONS is superuser-only and returns zero rows, not an error"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

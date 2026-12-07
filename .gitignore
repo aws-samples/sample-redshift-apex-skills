@@ -1,0 +1,33 @@
+# Dependencies and build output
+node_modules/
+cdk.out/
+
+# Working artifacts.
+#
+# Not hypothetical: the full internal tree accumulated deploy*.log, workload*.log,
+# verify*.log and probe.out at the repo root, several of them carrying real account
+# IDs, ARNs and cluster endpoints from live runs. A public repo must not collect those.
+*.log
+*.out
+
+# Assessment output. Every skill writes a report named after the target cluster and
+# the run timestamp, and those reports quote live configuration by design. They belong
+# wherever the assessor keeps customer material, not in this repo.
+/redshift-recon-*
+/redshift-operation-review-*
+/redshift-query-tuning-*
+/redshift-cost-intelligence-*
+/redshift-migration-check-*
+/redshift-security-*
+
+# Agent workflow review artifacts
+.agents/
+
+# Credentials. Nothing in this repo should ever hold them; this is the backstop.
+**/credentials
+*.pem
+.env
+
+# OS cruft
+.DS_Store
+Thumbs.db

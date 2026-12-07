@@ -1,0 +1,175 @@
+name: hygiene
+
+# Structural gates on every PR and push to main.
+#
+# Upstream APEX ships check_hygiene.py designed for a per-PR gate but leaves it unwired, so
+# maintainers run evals locally and commit the scores. That is the one place this repo
+# deliberately diverges: the gates run here.
+#
+# Every job is read-only. No AWS calls, no credentials required.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  structure:
+    name: references, frontmatter, evals coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A SKILL.md that tells the agent to read references/<x>.md does not fail loudly when
+      # the file is absent — the agent proceeds and fills the gap with invention. 48
+      # references were missing at one point with nothing surfacing it.
+      - name: Every referenced file exists, no broken relative links
+        run: bash misc/check-references.sh
+
+      - name: Frontmatter, description limits, evals coverage
+        run: bash misc/check-hygiene.sh
+
+  vendoring:
+    name: vendored trees unmodified
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A local edit to a vendored tree is silently lost at the next sync. Catch it here
+      # instead of discovering it after the change is gone.
+      - name: Vendored trees match .vendor-sha and are attributed
+        run: bash misc/verify-vendor.sh
+
+  scripts:
+    name: shell and JSON validity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            if bash -n "$f"; then echo "ok   $f"; else echo "FAIL $f"; fail=1; fi
+          done < <(find misc skills -name '*.sh' -not -path '*/skill-creator/*' \
+                     -not -path '*/steering-workflow-creator/*' \
+                     -not -path '*/node_modules/*' 2>/dev/null | sort)
+          exit $fail
+
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          # Vendored trees are upstream's problem, not ours.
+          find misc skills -name '*.sh' \
+            -not -path '*/skill-creator/*' -not -path '*/steering-workflow-creator/*' \
+            -not -path '*/node_modules/*' \
+            -print0 2>/dev/null | xargs -0 -r shellcheck --severity=error
+
+      # The eval sets and the installer manifest are the JSON that ships. A malformed
+      # baseline or triggering set would otherwise only surface when a gate tried to parse it.
+      #
+      # node_modules is excluded: not ours to validate.
+      - name: JSON validity
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            if node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$f"; then
+              echo "ok   $f"
+            else
+              echo "FAIL $f"; fail=1
+            fi
+          done < <(find misc/evals misc/installer -name '*.json' \
+                     -not -path '*/node_modules/*' 2>/dev/null | sort)
+          exit $fail
+
+  installer:
+    name: installer runs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      # No dependencies by design, so there is nothing to install first.
+      - name: --help and --list
+        run: |
+          node misc/installer/bin/cli.mjs --help
+          node misc/installer/bin/cli.mjs --list
+
+      # --dry-run must write nothing. Verified rather than trusted.
+      - name: --dry-run writes nothing
+        run: |
+          before=$(find "$HOME" -path "$HOME/.kiro/*" 2>/dev/null | wc -l)
+          node misc/installer/bin/cli.mjs kiro --dry-run
+          after=$(find "$HOME" -path "$HOME/.kiro/*" 2>/dev/null | wc -l)
+          if [ "$before" -ne "$after" ]; then
+            echo "FAIL: --dry-run created files ($before -> $after)"
+            exit 1
+          fi
+          echo "ok: --dry-run wrote nothing"
+
+      - name: real install places skills and never places rules/AGENTS.md
+        run: |
+          node misc/installer/bin/cli.mjs kiro
+          test -f "$HOME/.kiro/skills/redshift-recon/SKILL.md" \
+            || { echo "FAIL: skills not installed"; exit 1; }
+          test -f "$HOME/.kiro/steering/redshift.md" \
+            || { echo "FAIL: steering not installed"; exit 1; }
+          # Project-level agent rules belong to the user's workflow and must never be injected.
+          if find "$HOME/.kiro" -name 'AGENTS.md' | grep -q .; then
+            echo "FAIL: rules/AGENTS.md was installed; it must never be"
+            exit 1
+          fi
+          echo "ok: skills and steering installed, AGENTS.md correctly absent"
+
+  regression:
+    name: eval regression gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Every non-vendored skill has a baseline, and hashes match the eval sets
+        run: |
+          fail=0
+          for d in skills/*/; do
+            skill=$(basename "$d")
+            [ -f "$d/.vendor-sha" ] && continue          # vendored: upstream owns its evals
+            b="misc/evals/$skill/baselines/baseline.json"
+            if [ ! -f "$b" ]; then
+              echo "MISSING baseline: $b"
+              echo "  A skill with evals and no frozen baseline cannot be regression-tested."
+              fail=1
+              continue
+            fi
+            for set in evals triggering; do
+              f="misc/evals/$skill/$set.json"
+              [ -f "$f" ] || continue
+              key="${set}_set_hash"
+              [ "$set" = "evals" ] && key="eval_set_hash"
+              recorded=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$b','utf8')).$key || '')")
+              current=$(sha256sum "$f" | cut -c1-64)
+              if [ -n "$recorded" ] && [ "$recorded" != "$current" ]; then
+                echo "STALE $skill $set.json changed since the baseline was frozen"
+                echo "  Comparison would be silently invalid. Re-freeze with make snapshot-$skill."
+                fail=1
+              fi
+            done
+            status=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$b','utf8')).status || '')")
+            echo "ok   $skill  status=$status"
+          done
+          exit $fail
+
+      # The scored run needs a model endpoint, so it is opt-in rather than blocking PRs from
+      # forks. The rule it enforces: a drop of more than 5 percentage points against the
+      # frozen baseline is a REGRESSION and blocks the merge.
+      - name: Scored eval run
+        if: ${{ vars.APEX_RUN_SCORED_EVALS == 'true' }}
+        run: |
+          echo "The scored eval harness is not yet wired into this repo."
+          echo "Baselines are all status=NOT_MEASURED; there is nothing to compare against."
+          echo "This job fails deliberately so enabling the flag does not read as green."
+          exit 1

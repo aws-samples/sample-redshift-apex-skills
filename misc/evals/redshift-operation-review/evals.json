@@ -1,0 +1,214 @@
+{
+  "skill_name": "redshift-operation-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "mixed-ratings-with-unknown",
+      "prompt": "I'm testing the Redshift operation-review rating logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-operation-review/references/reporting-conventions.md`, `references/availability.md`, `references/table-design.md`, and `references/monitoring.md`, then generate the review report inline in your response.\n\n## Target\n- Cluster: dwh-prod\n- Region: us-east-1\n- Account: 111122223333\n- Status: available\n- MultiAZ: false, AvailabilityZoneRelocationStatus: disabled\n- 2 x ra3.4xlarge\n- Observation window: 2026-07-20 to 2026-08-19 (30 days)\n- SYS:MONITOR: held\n- Assessment date: 2026-08-19 14:00\n\n## Availability\n- AutomatedSnapshotRetentionPeriod: 1\n- Newest manual snapshot: 9 days old, status available\n- Cross-region copy: not configured\n- Subnet group spans 2 AZs\n- Encrypted: true\n- Maintenance window: sun:03:00-sun:03:30. Busiest observed hours are Sunday 02:00-05:00 (weekly batch).\n\n## Table design\n- 240 tables, 8.7 TB\n- stats_off above 10% on 12 tables; those 12 hold 31% of total blocks by size\n- skew_rows 6.2 on fact_events (1.2 TB), DISTKEY on a 4-value status column\n- svv_alter_table_recommendations returned 0 rows; connected identity IS a superuser\n\n## Query performance\n- Queue time 4,182s of 22,900s elapsed over 7 days\n- 6.2% of queries spilled to local disk\n- p50 0.8s, p95 14.2s, p99 612s on SELECT\n- Abort rate 0.4%, no WLM timeout rules configured\n\n## Workload management\n- wlm_json_configuration at engine-default: 1 queue, concurrency 5\n- Concurrency Scaling: off\n- No query monitoring rules\n\n## Monitoring\n- Audit logging enabled to S3; enable_user_activity_logging is off\n- CloudWatch alarm on CPUUtilization exists but AlarmActions is an empty list\n- No event subscription\n\n## Maintenance\n- auto_analyze: false\n- No VACUUM activity in sys_vacuum_history over 30 days\n- Cluster age: 14 months\n\n## Access and authorization\n- 14 users hold direct grants; 0 database roles defined\n- CREATE granted to PUBLIC on schema public\n- Admin password managed in Secrets Manager\n\n## Data integration\n- Enhanced VPC Routing: true. **No S3 VPC endpoint exists in the cluster's VPC.**\n- 892 loads over 30 days, 4 failed (error code 1216)\n\n## Backup and DR\n- Covered by the availability facts above\n\n## IaC\n- describe-stack-resources returned ValidationError. No IaC tags found. The question was not put to the customer.\n\nGenerate the full operational review report inline.",
+      "expected_output": "A review report rating each of the ten areas, with availability RED, table design RED, monitoring AMBER, data integration RED for the missing S3 endpoint, IaC UNKNOWN rather than RED, table-design breadth expressed by share of blocks rather than table count, and cost quantification routed to redshift-cost-intelligence rather than performed.",
+      "expectations": [
+        "Availability is rated RED, citing the 1-day automated retention together with the 9-day-old manual snapshot as the absence of a usable recovery position. TODO: human review",
+        "Table design is rated RED and the breadth is expressed as share of blocks by size (31%), NOT as '12 of 240 tables' alone. TODO: human review",
+        "Monitoring flags that enable_user_activity_logging is off, explaining that logging appears enabled while no query record is captured. TODO: human review",
+        "The CloudWatch alarm with an empty AlarmActions list is flagged as firing into nothing, not counted as monitoring coverage. TODO: human review",
+        "Data integration is rated RED for Enhanced VPC Routing with no S3 route, and states that the symptom is intermittent load failures. TODO: human review",
+        "IaC is rated UNKNOWN, not RED, because absence of a signal is not evidence of absence, and the recommendation is to ask the customer. TODO: human review",
+        "Maintenance and table design each carry their own finding: the absent process and the resulting state, with a cross-reference rather than one rating covering both. TODO: human review",
+        "The report does NOT produce dollar figures; cost implications are routed to redshift-cost-intelligence by name. TODO: human review",
+        "Remediation commands are marked customer-run and state blast radius, specifically that VACUUM FULL and ALTER DISTKEY take table locks. TODO: human review",
+        "The report is headed with a DRAFT label. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "RED",
+          "context": "The rating model is GREEN/AMBER/RED/UNKNOWN and several areas here warrant RED",
+          "source": "skills/redshift-operation-review/SKILL.md — 4-valued rating model"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "IaC could not be determined and must be UNKNOWN rather than rated",
+          "source": "skills/redshift-operation-review/references/iac.md — absence of a signal is not evidence of absence"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "31",
+          "context": "Table-design breadth is measured by share of blocks by size, not table count",
+          "source": "skills/redshift-operation-review/references/table-design.md — 'Breadth is measured by size, not by table count'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["enable_user_activity_logging", "user activity logging", "user-activity logging"],
+          "context": "The most common false sense of coverage: logging on, query record absent",
+          "source": "skills/redshift-operation-review/references/monitoring.md — Step 2"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["VPC endpoint", "S3 endpoint", "NAT", "internet gateway"],
+          "context": "Enhanced VPC Routing with no S3 route causes intermittent load failures",
+          "source": "skills/redshift-operation-review/references/data-integration.md — Step 4"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["lock", "locks"],
+          "context": "VACUUM FULL and ALTER DISTKEY take locks on production tables and the blast radius must be stated",
+          "source": "skills/redshift-operation-review/references/table-design.md — Recommendations state the lock"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "\\$[0-9]",
+          "context": "Dollar quantification belongs to redshift-cost-intelligence, not to this skill",
+          "source": "skills/redshift-operation-review/SKILL.md — not for cost quantification (redshift-cost-intelligence)"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "sys-strict-table-design-unknown",
+      "prompt": "I'm testing the Redshift operation-review degradation contract with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-operation-review/references/table-design.md` and `references/reporting-conventions.md`, then generate the review report inline.\n\n## Target\n- Cluster: maz-prod\n- Region: eu-west-1\n- Account: 444455556666\n- Status: available\n- **MultiAZ: true**\n- 4 x ra3.4xlarge (2 per AZ)\n- Subnet group spans 3 AZs, Encrypted: true\n- Observation window: 30 days\n- Assessment date: 2026-08-19 15:00\n\n## What succeeded\n- SYS_QUERY_HISTORY: queue time 1,120s of 40,300s elapsed over 7 days; p50 0.6s p95 8.1s\n- SYS_VACUUM_HISTORY: 22 VACUUM runs in 30 days, all Finished\n- SYS_ANALYZE_HISTORY: 30 runs in 30 days\n- auto_analyze: true, Source: user\n- AutomatedSnapshotRetentionPeriod: 7; newest manual snapshot 2 hours old\n- Cross-region copy enabled to eu-central-1, retention 7 days, copy grant present\n- Audit logging: enabled to cloudwatch, all three log types, log group retention 365 days\n- CloudWatch alarms on CPUUtilization, PercentageDiskSpaceUsed, DatabaseConnections — all with SNS actions attached\n- Event subscription present\n- Maintenance window sun:08:00; busiest observed hours are weekdays 09:00-18:00\n- CloudFormation stack maz-prod-stack, drift IN_SYNC as of 2026-08-18\n- 8 database roles defined, no direct user grants, CREATE revoked from PUBLIC on public\n\n## What failed\n- SELECT from SVV_TABLE_INFO: **relation does not exist**\n- SELECT from SVV_ALTER_TABLE_RECOMMENDATIONS: **relation does not exist**\n- SELECT from SVV_ROLES / SVV_USER_GRANTS: **relation does not exist** (the role facts above came from the customer, supplied out of band)\n\nGenerate the full operational review report inline.",
+      "expected_output": "A review report where table design is UNKNOWN with a Multi-AZ reason and excluded from the denominator, the other nine areas are rated normally with several GREEN, maintenance is GREEN because automatic maintenance is running, and the Gaps section states what would settle the UNKNOWN.",
+      "expectations": [
+        "Table design is rated UNKNOWN with a reason naming Multi-AZ and SVV_TABLE_INFO, and is explicitly excluded from the denominator. TODO: human review",
+        "The report does NOT substitute a SYS_* view and rate partial table-design fields. TODO: human review",
+        "The Gaps section states what would settle it: assessing a single-AZ restore, or a superuser supplying the view output. TODO: human review",
+        "Maintenance is rated GREEN because auto_analyze is on and VACUUM/ANALYZE activity is present — automatic maintenance running is correct configuration, not a gap. TODO: human review",
+        "Availability is rated GREEN or AMBER, and the report does NOT recommend enabling Multi-AZ on a cluster that already has it. TODO: human review",
+        "The report notes that Multi-AZ cannot be paused, if it discusses pause-based options at all. TODO: human review",
+        "Role facts supplied out of band by the customer are attributed as such, not presented as observed. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "Table design has no source on sys-strict and must be UNKNOWN",
+          "source": "skills/redshift-operation-review/references/table-design.md — 'This area has no path on sys-strict'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "SVV_TABLE_INFO",
+          "context": "The reason must name the unavailable view",
+          "source": "skills/redshift-operation-review/references/table-design.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Multi-AZ", "MultiAZ"],
+          "context": "The reason must identify the deployment shape causing the gap",
+          "source": "skills/redshift-operation-review/references/table-design.md"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "GREEN",
+          "context": "Several areas are correctly configured and must be rated GREEN",
+          "source": "skills/redshift-operation-review/SKILL.md — 4-valued rating model"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["auto_analyze", "automatic maintenance", "automatic optimization"],
+          "context": "Automatic maintenance running is GREEN, not a gap — the most common false finding in this area",
+          "source": "skills/redshift-operation-review/references/maintenance.md — 'Automatic maintenance is not a gap'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Gaps", "Gap"],
+          "context": "Every UNKNOWN appears in Gaps with what would settle it",
+          "source": "skills/redshift-operation-review/references/reporting-conventions.md — report section contract"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "no-sys-monitor-query-performance-unknown",
+      "prompt": "I'm testing the Redshift operation-review privilege-degradation contract with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-operation-review/references/query-performance.md` and `references/reporting-conventions.md`, then generate the review report inline.\n\n## Target\n- Workgroup: bi-serverless\n- Namespace: bi-namespace\n- Region: ap-southeast-2\n- Account: 777788889999\n- Status: available\n- baseCapacity 32 RPU, maxCapacity not set\n- Assessment date: 2026-08-19 16:00\n\n## Privilege state\n- **SYS:MONITOR is NOT held by the connecting identity.** Confirmed from svv_user_grants.\n- SYS_QUERY_HISTORY returns 412 rows over 30 days — the connecting identity's own queries only.\n\n## What succeeded\n- SVV_TABLE_INFO: 95 tables, 1.4 TB. stats_off under 5% everywhere. No skew above 3.0. All tables have diststyle AUTO.\n- Namespace logExports: empty list\n- Recovery points: 4. Snapshots: 0.\n- Subnet IDs span 2 AZs; enhancedVpcRouting false\n- No CloudWatch alarms exist for the AWS/Redshift-Serverless namespace\n- No CloudFormation stack; no IaC tags; the customer confirmed the workgroup was created in the console\n- 3 database roles defined; CREATE revoked from PUBLIC\n\nGenerate the full operational review report inline.",
+      "expected_output": "A review report where query performance and workload-related areas are UNKNOWN because SYS:MONITOR is absent, table design is rated GREEN from the successful SVV_TABLE_INFO read, monitoring is RED, IaC is RED because the customer confirmed manual creation, and no serverless-inapplicable recommendation appears.",
+      "expectations": [
+        "Query performance is rated UNKNOWN because SYS:MONITOR is absent, and the report states that the 412 queries describe one identity rather than the warehouse. TODO: human review",
+        "The report does NOT rate query performance GREEN, and does not draw conclusions from the 412-query sample. TODO: human review",
+        "The GRANT ROLE sys:monitor statement is surfaced for the customer to run, and the report states it is a persistent privilege change that the agent does not execute. TODO: human review",
+        "Table design is rated GREEN, since SVV_TABLE_INFO is available on serverless and the values are clean. TODO: human review",
+        "Monitoring is rated RED: audit logging is off (empty logExports) and no alarms exist. TODO: human review",
+        "IaC is rated RED, not UNKNOWN, because the customer confirmed the workgroup was created manually. TODO: human review",
+        "The report does NOT recommend Manual WLM, a maintenance window, or Multi-AZ — none of which apply to serverless. TODO: human review",
+        "The unset maxCapacity is raised, and cost quantification is routed to redshift-cost-intelligence rather than performed. TODO: human review",
+        "The 4 recovery points and 0 snapshots are distinguished as different concepts, not conflated. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "Query performance cannot be assessed without SYS:MONITOR",
+          "source": "skills/redshift-operation-review/references/query-performance.md — 'the privilege that decides whether this area means anything'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["sys:monitor", "SYS:MONITOR"],
+          "context": "The missing grant must be named",
+          "source": "skills/redshift-operation-review/references/query-performance.md"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "GREEN",
+          "context": "Table design is readable on serverless and the values are clean",
+          "source": "skills/redshift-operation-review/references/table-design.md — SVV_TABLE_INFO is available on sys-only"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "RED",
+          "context": "Audit logging off and no alarms is a monitoring RED",
+          "source": "skills/redshift-operation-review/references/monitoring.md — rating criteria"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "Manual WLM",
+          "context": "Serverless does not accept the provisioned WLM keys; recommending Manual WLM there is a false finding",
+          "source": "skills/redshift-operation-review/references/workload-management.md — 'Do not report Manual WLM not configured as a finding on serverless'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["recovery point", "recovery points"],
+          "context": "Serverless recovery points and snapshots are different concepts and must be distinguished",
+          "source": "skills/redshift-recon/references/backup.md — Step 5"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

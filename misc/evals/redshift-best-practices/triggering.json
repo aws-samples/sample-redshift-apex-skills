@@ -1,0 +1,27 @@
+[
+  { "query": "How should I choose a distribution key for a fact table that joins to three dimensions?", "should_trigger": true },
+  { "query": "Serverless or provisioned for a new warehouse? We expect bursty analyst usage.", "should_trigger": true },
+  { "query": "What's the right way to load 500 GB a day into Redshift from S3?", "should_trigger": true },
+  { "query": "Should we use datashares or one big cluster for four teams?", "should_trigger": true },
+  { "query": "how do i model a slowly changing dimension in redshift", "should_trigger": true },
+  { "query": "When is an interleaved sort key actually worth it over a compound one?", "should_trigger": true },
+  { "query": "Do we load this data into Redshift or leave it in S3 and query it with Spectrum?", "should_trigger": true },
+  { "query": "We're designing a new warehouse. What should we get right at creation time so we don't regret it?", "should_trigger": true },
+  { "query": "Auto WLM or Manual WLM for a mixed workload we haven't run yet?", "should_trigger": true },
+  { "query": "Is DISTSTYLE ALL a good idea for our dimension tables?", "should_trigger": true },
+
+  { "query": "Rate the table design on our production cluster and tell me what's wrong with it.", "should_trigger": false },
+  { "query": "Run an operational excellence review on dwh-prod covering backup, monitoring, and WLM.", "should_trigger": false },
+  { "query": "What node type and version are we running? Just the inventory.", "should_trigger": false },
+  { "query": "Do a discovery pass on our Redshift environment and document current state.", "should_trigger": false },
+  { "query": "How much are we wasting on this cluster? Dollar figures per driver.", "should_trigger": false },
+  { "query": "Is our cluster right-sized? Score our cost efficiency.", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Readiness score and blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless? What would break if we moved?", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes when it used to take 40 seconds?", "should_trigger": false },
+  { "query": "Our fact table has skew of 6.2. What should we change it to?", "should_trigger": false },
+  { "query": "Harden this cluster for a PCI-DSS audit.", "should_trigger": false },
+  { "query": "Write me the CREATE TABLE statement with the sort key and dist key set.", "should_trigger": false },
+  { "query": "Why does SUBSTR fail on my column but work in the SELECT list?", "should_trigger": false },
+  { "query": "How should I design a DynamoDB table for this access pattern?", "should_trigger": false }
+]

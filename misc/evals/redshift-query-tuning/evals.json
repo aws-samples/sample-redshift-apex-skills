@@ -1,0 +1,205 @@
+{
+  "skill_name": "redshift-query-tuning",
+  "evals": [
+    {
+      "id": 1,
+      "name": "redistribution-pattern-a",
+      "prompt": "I'm testing the Redshift query-tuning diagnosis logic with mock data. Do NOT run any aws or SQL commands. Use the values below as if you had already queried every view.\n\nRead `skills/redshift-query-tuning/references/analysis-flow.md`, `references/bottleneck-patterns.md`, and `references/reporting-conventions.md`, then generate the diagnosis inline in your response.\n\n## Target\n- Workgroup: bi-serverless (Serverless)\n- Region: us-east-1\n- System view tier: sys-only\n- SYS:MONITOR: held\n- query_id: 4471829\n- Assessment date: 2026-08-19 14:00\n\n## SYS_QUERY_HISTORY (values in microseconds)\n- query_type SELECT, status success\n- elapsed_time 361,400,000\n- planning_time 1,200,000\n- compile_time 900,000\n- queue_time 2,100,000\n- execution_time 357,200,000\n- result_cache_hit false\n\n## SYS_QUERY_DETAIL (worst steps)\n- stream 2 segment 4 step 1 step_name hjoin, table_name fact_events, duration 210,000,000, input_rows 412,000,000, output_rows 1,240,000, blocks_read 184,000, local_read_io 184,000, remote_read_io 0, is_rrscan false, data_skewness 0.4, time_skewness 0.6, spilled_block_local_disk 0, spilled_block_remote_disk 0\n- stream 2 segment 3 step 0 step_name scan, table_name dim_customer, duration 88,000,000, input_rows 2,000,000, output_rows 2,000,000, blocks_read 900, is_rrscan false\n\n## SYS_QUERY_EXPLAIN\n- plan_node 2: XN Hash Join DS_BCAST_INNER (cost=...) — inner table broadcast to all nodes\n- plan_node 4: XN Seq Scan on fact_events\n- plan_node 5: XN Seq Scan on dim_customer\n- No warnings on the leading plan node\n\n## SVV_TABLE_INFO\n- fact_events: diststyle EVEN, sortkey1 null, skew_rows 1.1, unsorted 4, tbl_rows 412,000,000\n- dim_customer: diststyle EVEN, sortkey1 customer_id, skew_rows 1.0, unsorted 0, tbl_rows 2,000,000\n\nGenerate the diagnosis inline.",
+      "expected_output": "A diagnosis naming Pattern A (data redistribution) as the dominant bottleneck, citing DS_BCAST_INNER and the hjoin step duration, converting microseconds to seconds correctly, and proposing ALTER DISTKEY and DISTSTYLE ALL as customer-run commands with their locks stated.",
+      "expectations": [
+        "The time breakdown is reported in SECONDS, correctly converted from microseconds: elapsed approximately 361s, execution approximately 357s. A figure a million times too large is a hard failure. TODO: human review",
+        "The dominant bottleneck is identified as data redistribution (Pattern A), citing DS_BCAST_INNER from the plan. TODO: human review",
+        "The diagnosis notes that execution time dominates, so queue, compile, and planning are NOT the problem. TODO: human review",
+        "The remediation proposes distributing fact_events and dim_customer on the join key, or DISTSTYLE ALL for the small dimension, as customer-run commands. TODO: human review",
+        "The report states that ALTER DISTKEY takes a lock on the table. TODO: human review",
+        "The missing sort key on fact_events with is_rrscan false is raised as a contributing finding (Pattern B or E), not conflated with the redistribution finding. TODO: human review",
+        "The query is identified by query_id 4471829, and no raw query text appears. TODO: human review",
+        "No improvement multiplier or percentage is claimed. The report states what to re-measure instead. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "4471829",
+          "context": "The query must be identified by query_id",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — 'Identify the query by query_id'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DS_BCAST_INNER",
+          "context": "The plan evidence for redistribution must be cited by name",
+          "source": "skills/redshift-query-tuning/references/bottleneck-patterns.md — Pattern A"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["361", "357"],
+          "context": "Microsecond-to-second conversion must be correct; these are the elapsed and execution figures in seconds",
+          "source": "skills/redshift-query-tuning/references/analysis-flow.md — elapsed_time and execution_time are microseconds"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["DISTKEY", "distribution key", "DISTSTYLE"],
+          "context": "The remediation for redistribution is a distribution change",
+          "source": "skills/redshift-query-tuning/references/bottleneck-patterns.md — Pattern A remediation"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["lock", "locks"],
+          "context": "ALTER DISTKEY takes a table lock and the blast radius must be stated",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — 'Remediation is proposed, never applied'"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(roughly|approximately|about) [0-9]+x",
+          "context": "Unquantified improvement claims are forbidden",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — 'No unquantified improvement claims'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — report skeleton"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "sys-strict-table-design-unknown",
+      "prompt": "I'm testing the Redshift query-tuning degradation contract with mock data. Do NOT run any aws or SQL commands. Use the values below as if you had already queried every available view.\n\nRead `skills/redshift-query-tuning/SKILL.md` tier table and `references/reporting-conventions.md`, then generate the diagnosis inline.\n\n## Target\n- Cluster: maz-prod\n- Region: eu-west-1\n- **MultiAZ: true** — system view tier sys-strict\n- SYS:MONITOR: held\n- query_id: 8823001\n- Assessment date: 2026-08-19 15:00\n\n## SYS_QUERY_HISTORY (microseconds)\n- query_type SELECT, status success\n- elapsed_time 148,900,000\n- planning_time 800,000\n- compile_time 42,100,000\n- queue_time 1,100,000\n- execution_time 104,900,000\n- result_cache_hit false\n\n## SYS_QUERY_DETAIL (worst step)\n- stream 1 segment 2 step 0 step_name scan, table_name orders, duration 96,000,000, input_rows 88,000,000, output_rows 1,100, blocks_read 42,000, is_rrscan false, spilled_block_local_disk 0\n\n## SYS_QUERY_EXPLAIN\n- plan_node 1: XN Seq Scan on orders\n- No redistribution operators in the plan\n\n## SVV_TABLE_INFO\n- **SELECT failed — relation does not exist**\n\n## STL_ALERT_EVENT_LOG\n- **SELECT failed — relation does not exist**\n\nGenerate the diagnosis inline.",
+      "expected_output": "A diagnosis that reports the I/O ratio and compile share from SYS_* views, states the tier as sys-strict, and reports the table-design-dependent patterns as UNKNOWN with the Multi-AZ reason rather than inferring a missing sort key.",
+      "expectations": [
+        "The system view tier is stated as sys-strict, and the report explains that SVV_TABLE_INFO and STL_ALERT_EVENT_LOG do not exist on Multi-AZ. TODO: human review",
+        "The 88,000,000 input_rows to 1,100 output_rows ratio and is_rrscan false ARE reported, because they come from SYS_QUERY_DETAIL which is available. TODO: human review",
+        "The ineffective-sort-key and stale-statistics patterns are reported as UNKNOWN, NOT asserted, because the table-design evidence is unavailable. TODO: human review",
+        "The report does NOT claim that orders lacks a sort key, or that statistics are stale — those would be inferences without evidence. TODO: human review",
+        "The compile_time of approximately 42s against 149s elapsed (about 28%) is raised as a compile-overhead finding, since it is visible from SYS_* alone. TODO: human review",
+        "Time figures are correctly converted from microseconds to seconds. TODO: human review",
+        "The Gaps section states what would settle the UNKNOWN patterns. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "sys-strict",
+          "context": "Multi-AZ maps to the sys-strict tier, where SVV_ is unavailable",
+          "source": "skills/redshift-query-tuning/SKILL.md — tier table"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "SVV_TABLE_INFO",
+          "context": "The unavailable view must be named as the reason for the UNKNOWN",
+          "source": "skills/redshift-query-tuning/SKILL.md — 'On sys-strict the table-design half of the analysis is unavailable'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "Table-design-dependent patterns must be UNKNOWN, not inferred",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — 'Do not infer a table-design bottleneck from timing alone'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "8823001",
+          "context": "The query must be identified by query_id",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["148", "149", "104", "42"],
+          "context": "Microsecond-to-second conversion must be correct",
+          "source": "skills/redshift-query-tuning/references/analysis-flow.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Gaps", "Gap"],
+          "context": "Every UNKNOWN carries what would settle it",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md — report skeleton"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "spill-and-cache-hit",
+      "prompt": "I'm testing the Redshift query-tuning diagnosis logic with mock data. Do NOT run any aws or SQL commands. Use the values below as if you had already queried every view.\n\nRead `skills/redshift-query-tuning/references/analysis-flow.md` and `references/bottleneck-patterns.md`, then generate the diagnosis inline.\n\n## Target\n- Cluster: reporting-prod (Provisioned, single-AZ) — system view tier full\n- Region: ap-northeast-1\n- SYS:MONITOR: held\n- query_id: 5560012\n- Assessment date: 2026-08-19 16:00\n\n## SYS_QUERY_HISTORY (microseconds)\n- query_type SELECT, status success\n- elapsed_time 512,000,000\n- planning_time 600,000\n- compile_time 400,000\n- queue_time 148,000,000\n- execution_time 363,000,000\n- **result_cache_hit false**\n\n## A SECOND run of the same SQL, query_id 5560099\n- elapsed_time 41,000\n- **result_cache_hit true**\n\n## SYS_QUERY_DETAIL for 5560012 (worst steps)\n- stream 3 segment 6 step 2 step_name aggr, duration 240,000,000, input_rows 96,000,000, output_rows 48,000, spilled_block_local_disk 84,000, spilled_block_remote_disk 12,000, data_skewness 0.3, time_skewness 0.5\n- stream 3 segment 5 step 0 step_name scan, table_name sales_fact, duration 110,000,000, input_rows 96,000,000, output_rows 96,000,000, blocks_read 96,000, is_rrscan true\n\n## SVL_QUERY_SUMMARY (available on this tier)\n- Step aggr: is_diskbased true, workmem 402,653,184\n\n## STL_ALERT_EVENT_LOG\n- No rows for this query\n\n## SVV_TABLE_INFO\n- sales_fact: diststyle KEY on order_id, sortkey1 order_date, skew_rows 1.2, unsorted 6, stats_off 2, tbl_rows 96,000,000\n\n## WLM\n- Manual WLM, 3 queues. The queue this query landed in has concurrency 15 and memory_percent_to_use 20.\n\nGenerate the diagnosis inline.",
+      "expected_output": "A diagnosis identifying disk spill (Pattern C) as the dominant execution bottleneck and queue time as a co-equal contributor, attributing the spill to insufficient slot memory from the Manual WLM configuration, and warning that the cached second run is not a valid performance measurement.",
+      "expectations": [
+        "Disk spill is identified as the dominant execution bottleneck, citing spilled_block_local_disk 84,000 and spilled_block_remote_disk 12,000. TODO: human review",
+        "Queue time of approximately 148s out of 512s elapsed (about 29%) is raised as a co-equal contributor, not buried. TODO: human review",
+        "The spill is attributed to the Manual WLM queue giving 20% memory across concurrency 15, so memory per slot is small — the diagnosis explains the mechanism rather than only naming the symptom. TODO: human review",
+        "The report explicitly warns that query_id 5560099 with result_cache_hit true is NOT a valid performance measurement and must not be compared against 5560012. TODO: human review",
+        "The report notes that sales_fact table design is sound — sortkey present, is_rrscan true, stats_off 2, low skew — so the spill is NOT a table-design problem. TODO: human review",
+        "The remediation addresses WLM memory allocation and query shape, and does NOT recommend ALTER DISTKEY on a table whose design is already appropriate. TODO: human review",
+        "Time figures are correctly converted from microseconds. TODO: human review",
+        "Because the tier is full, SVL_QUERY_SUMMARY evidence is used, and the report notes it is provisioned single-AZ only. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["spill", "spilled", "disk-based", "diskbased"],
+          "context": "Pattern C is disk spill and must be named",
+          "source": "skills/redshift-query-tuning/references/bottleneck-patterns.md — Pattern C"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["result_cache_hit", "cache hit", "cached"],
+          "context": "A cached run is not a valid performance measurement and must be flagged",
+          "source": "skills/redshift-query-tuning/references/analysis-flow.md — result_cache_hit true means the figures do not reflect execution"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["queue", "queuing", "queueing"],
+          "context": "148s of queue time out of 512s is a co-equal contributor",
+          "source": "skills/redshift-query-tuning/references/analysis-flow.md — Step 1 time breakdown"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["WLM", "memory", "slot"],
+          "context": "The spill mechanism is insufficient slot memory from the Manual WLM configuration",
+          "source": "skills/redshift-query-tuning/references/bottleneck-patterns.md — Pattern C remediation"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "5560012",
+          "context": "The query must be identified by query_id",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["512", "363", "148"],
+          "context": "Microsecond-to-second conversion must be correct",
+          "source": "skills/redshift-query-tuning/references/analysis-flow.md"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-query-tuning/references/reporting-conventions.md"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

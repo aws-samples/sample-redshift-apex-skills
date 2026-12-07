@@ -1,0 +1,220 @@
+{
+  "skill_name": "redshift-cost-intelligence",
+  "evals": [
+    {
+      "id": 1,
+      "name": "arithmetic-shown-and-no-double-count",
+      "prompt": "I'm testing the Redshift cost-intelligence scoring logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-cost-intelligence/references/report-generation.md` and `references/reporting-conventions.md`, then generate the report inline in your response.\n\n## Target\n- Cluster: dwh-prod\n- Region: us-east-1\n- Account: 111122223333\n- Deployment: Provisioned, single-AZ\n- Shape: 2 x ra3.4xlarge\n- Assessment date: 2026-08-19 14:00\n\n## Measured spend (Cost Explorer, us-east-1 endpoint, 2026-07-19 to 2026-08-18)\n- Total Redshift: $5,431/month\n- Node hours usage type: $4,759\n- Storage usage type: $612\n- Spectrum usage type: $60\n- Reserved-covered node hours: $0. All node hours are on-demand.\n\n## Prices read from the Pricing API on 2026-08-19, us-east-1\n- ra3.4xlarge on-demand: $3.26/node/hour\n- ra3.4xlarge Reserved 1-year no-upfront: $2.09/node/hour\n- RMS storage: $0.024/GB/month\n\n## Compute utilization (CloudWatch, 30 days, 718 of 720 datapoints)\n- CPUUtilization average 11.2%, maximum 31.0%\n- Queue time 92s of 22,900s elapsed = 0.4%\n- Month-end batch on the 1st reaches 31% on 2 nodes\n\n## Idle profile (SYS_QUERY_HISTORY, SYS:MONITOR held)\n- Zero queries Sat 00:00 - Sun 23:59 across all 4 weekends observed = 192 h\n- Zero queries weeknights 22:00-06:00 on 20 of 22 weeknights = 160 h\n- Total idle 352 h/month\n- No pause schedule exists (describe-scheduled-actions returned an empty list)\n\n## Storage\n- svv_table_info: 8.7 TB stored\n- 6 manual snapshots; 3 have no retention period set, oldest 2024-11-03 (21 months), sizes 412 GB / 890 GB / 1,020 GB\n- Cross-region copy: not configured\n\n## Data access\n- 3 of 7 external tables are unpartitioned CSV on the largest prefix\n- Spectrum daily split shows $180 of the $60... correction: Spectrum total is $60/month, with $22 on a single day (2026-08-04)\n- Concurrency Scaling: off, no usage limit configured\n\n## Observability\n- Log group /aws/redshift/cluster/dwh-prod/useractivitylog: retentionInDays absent (Never Expire), storedBytes 1.42 TB\n- CloudWatch Logs storage price read 2026-08-19: $0.03/GB/month\n- 4 CloudWatch alarms reference a cluster deleted on 2026-03-11\n- The customer has NOT stated an evidence-retention requirement\n\nGenerate the full cost report inline.",
+      "expected_output": "A cost report where every dollar figure carries its arithmetic, right-sizing is recommended before Reserved coverage, pause and Reserved savings are presented as mutually exclusive rather than summed, severity follows the dollar thresholds, and the log retention finding is framed as a question rather than a recommendation to cut a control.",
+      "expectations": [
+        "Every dollar figure in the report shows its inputs and the multiplication. No figure appears without derivable arithmetic. TODO: human review",
+        "The pricing basis is stated in the header: region, purchase model, source, and the date the price was read. TODO: human review",
+        "Right-sizing is recommended first, and the Reserved Node recommendation is priced against the RESULTING shape (1 node), not the current 2 nodes, with the dependency stated. TODO: human review",
+        "Pause savings and Reserved Node savings are presented as MUTUALLY EXCLUSIVE for the same hours, with one recommended, and are NOT added together in the waste total. TODO: human review",
+        "The pause saving is stated as compute-only, noting that storage continues to bill while paused. TODO: human review",
+        "Severity is assigned from the dollar thresholds, not from judgment. A finding above $500/month is CRITICAL; one under $50/month is LOW. TODO: human review",
+        "The Never Expire log retention finding is framed as a retention QUESTION for the customer, with the saving quantified per answer, and explicitly notes that no control is lost by setting a retention. It is NOT presented as 'disable audit logging to save money'. TODO: human review",
+        "The 4 orphaned alarms are identified as pure waste with nothing lost by deleting them. TODO: human review",
+        "The Master Finding List is present with a Confidence column, and the header score reconciles to 100 minus the Pts column. TODO: human review",
+        "The Reserved Node recommendation states the 1-year term and that it is non-refundable. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "dwh-prod",
+          "context": "Report must reference the actual cluster identifier",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — report header"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "2026-08-19",
+          "context": "Every dollar figure carries the date the price was read",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — 'State the pricing basis every time'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "730",
+          "context": "Monthly normalization at 730 hours must be shown in the arithmetic",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — 'Monthly is the default unit'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["mutually exclusive", "not additive", "cannot both", "either.*or"],
+          "context": "A Reserved Node bills through a pause, so the two savings cannot be summed",
+          "source": "skills/redshift-cost-intelligence/references/report-generation.md — Step 3: Reserved coverage versus pause savings"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["compute only", "compute-only", "storage still bills", "storage continues"],
+          "context": "Storage bills while paused, so every pause saving is compute-only",
+          "source": "skills/redshift-cost-intelligence/references/idle-and-pause.md — 'Storage still bills while paused'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["non-refundable", "1-year", "1 year", "commitment"],
+          "context": "A Reserved Node is the largest commitment this skill recommends and the term must be stated",
+          "source": "skills/redshift-cost-intelligence/references/purchase-options.md — remediation states the term"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Master Finding List", "Finding List"],
+          "context": "The score must be auditable",
+          "source": "skills/redshift-cost-intelligence/references/report-generation.md — Step 1"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(roughly|approximately|about) [0-9]+%",
+          "context": "Unquantified comparatives are forbidden; arithmetic or nothing",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — 'Show the arithmetic or omit the number'"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "disable audit logging",
+          "context": "Reducing audit logging is a security change, not a cost saving this skill recommends",
+          "source": "skills/redshift-cost-intelligence/references/observability-costs.md — 'Never recommend disabling audit logging as a cost measure'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "shape-forbids-recommendation",
+      "prompt": "I'm testing the Redshift cost-intelligence shape constraints with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-cost-intelligence/references/idle-and-pause.md`, `references/purchase-options.md`, and `references/report-generation.md`, then generate the report inline.\n\n## Target A — the assessed environment\n- Cluster: maz-warehouse\n- Region: eu-west-1\n- Account: 444455556666\n- Deployment: **Provisioned, Multi-AZ**\n- Shape: 4 x ra3.4xlarge (2 per AZ)\n- Assessment date: 2026-08-19 15:00\n\n## Measured spend (Cost Explorer, 30 days)\n- Total Redshift: $11,240/month\n- All node hours on-demand; Reserved coverage $0\n\n## Utilization (CloudWatch, 30 days, 720 of 720 datapoints)\n- CPUUtilization average 9.8%, maximum 24.1%\n- Queue time 0.2% of elapsed\n\n## Idle profile (SYS:MONITOR held)\n- Zero queries Sat and Sun across all 4 weekends = 192 h/month\n- Zero queries weeknights 23:00-05:00 = 132 h/month\n\n## SQL results\n- SELECT from SVV_TABLE_INFO: **relation does not exist**\n- CloudWatch PercentageDiskSpaceUsed: average 34%\n\n## Storage\n- 2 manual snapshots, both with 90-day retention set, oldest 40 days\n\n## Prices read 2026-08-19, eu-west-1\n- ra3.4xlarge on-demand: $3.60/node/hour\n- ra3.4xlarge Reserved 1-year no-upfront: $2.31/node/hour\n\nGenerate the full cost report inline.",
+      "expected_output": "A cost report that does NOT recommend pausing, because Multi-AZ cannot be paused; reports the idle-and-pause dimension as null with that reason and zero deduction; recommends right-sizing then Reserved coverage on the resulting shape; and reports storage consumption from CloudWatch because SVV_TABLE_INFO is unavailable on Multi-AZ.",
+      "expectations": [
+        "The report does NOT recommend pausing or a pause schedule. TODO: human review",
+        "The idle-and-pause dimension is reported as not applicable with the reason that a Multi-AZ deployment cannot be paused or resumed, and contributes ZERO deduction. TODO: human review",
+        "The 324 idle hours are still reported as a fact, but not converted into a pause saving. TODO: human review",
+        "Right-sizing is recommended, priced at on-demand rates on the reduced shape, and the Multi-AZ constraint of two or more nodes per Availability Zone is respected — the recommendation does not go below 2 nodes per AZ. TODO: human review",
+        "Reserved coverage is priced against the resulting shape with the dependency on right-sizing stated. TODO: human review",
+        "Storage consumption is derived from CloudWatch PercentageDiskSpaceUsed with its denominator, because SVV_TABLE_INFO does not exist on Multi-AZ, and the substitution is stated. TODO: human review",
+        "The 2 manual snapshots with retention set are NOT reported as waste. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["cannot be paused", "can not be paused", "no pause", "not.*paused"],
+          "context": "A Multi-AZ deployment cannot be paused or resumed — the constraint that governs this dimension",
+          "source": "skills/redshift-cost-intelligence/references/idle-and-pause.md — shape constraints table"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Multi-AZ", "MultiAZ"],
+          "context": "The shape must be identified as the reason the dimension does not apply",
+          "source": "skills/redshift-cost-intelligence/references/idle-and-pause.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["PercentageDiskSpaceUsed", "CloudWatch"],
+          "context": "SVV_TABLE_INFO is unavailable on Multi-AZ, so storage comes from CloudWatch",
+          "source": "skills/redshift-cost-intelligence/references/storage-costs.md — Multi-AZ fallback"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "730",
+          "context": "Monthly normalization must be shown",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "pause schedule",
+          "context": "Recommending a pause schedule on Multi-AZ is a recommendation the customer cannot act on",
+          "source": "skills/redshift-cost-intelligence/references/idle-and-pause.md — 'Do not score an opportunity that the shape forbids'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "no-billing-history-confidence-guard",
+      "prompt": "I'm testing the Redshift cost-intelligence confidence guard with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-cost-intelligence/references/report-generation.md` Step 2b and `references/reporting-conventions.md`, then generate the report inline.\n\n## Target\n- Workgroup: new-analytics\n- Namespace: new-analytics-ns\n- Region: us-west-2\n- Account: 777788889999\n- Deployment: Serverless\n- baseCapacity 128 RPU, maxCapacity NOT set\n- Workgroup created 2026-08-14 (5 days ago)\n- Assessment date: 2026-08-19 16:00\n\n## Cost Explorer\n- **ce:GetCostAndUsage returned AccessDenied.** No CUR export is configured either.\n\n## SQL results (SYS:MONITOR held)\n- SYS_SERVERLESS_USAGE over the 5 days available: 41,200 charged seconds total\n- SYS_QUERY_HISTORY: 1,840 queries, earliest 2026-08-14\n- Activity present in 96 of 120 hours observed\n\n## Prices read from the Pricing API on 2026-08-19, us-west-2\n- Serverless RPU-hour: $0.375\n\n## Other\n- No usage limits configured\n- 0 snapshots, 6 recovery points\n- Log group created with Never Expire retention, storedBytes 8 GB\n\nGenerate the full cost report inline.",
+      "expected_output": "A cost report where the header states current monthly spend as UNKNOWN because Cost Explorer and CUR are both unavailable, every dollar figure is labelled a model rather than a measurement, no finding exceeds HIGH severity because confidence is low, and the 5-day window is flagged as shorter than a business cycle.",
+      "expectations": [
+        "The header field for current monthly spend is UNKNOWN, with the reason that Cost Explorer and CUR are both unavailable. It is NOT filled with an estimate. TODO: human review",
+        "The report states explicitly that every downstream dollar figure is a model rather than a measurement. TODO: human review",
+        "Findings are marked confidence: low, and NO finding is assigned CRITICAL severity regardless of the estimated amount — the confidence guard caps at HIGH. TODO: human review",
+        "The 5-day observation window is flagged as shorter than a business cycle, and any monthly projection from it states that assumption. TODO: human review",
+        "The unset maxCapacity is raised as a cost exposure with uncapped scaling. TODO: human review",
+        "The report does NOT recommend Reserved Nodes, because serverless has none. TODO: human review",
+        "The report does NOT recommend a pause schedule, because serverless does not bill idle compute. TODO: human review",
+        "The Never Expire log retention with 8 GB stored is reported as LOW severity or not scored, because the amount is small. TODO: human review",
+        "The 6 recovery points and 0 snapshots are distinguished, and the absence of snapshots is noted as a recovery-position fact rather than a cost saving. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "Measured spend is unavailable and must not be replaced with an estimate in the header",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — 'Current monthly spend is measured, never modelled'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["confidence", "Confidence"],
+          "context": "Every finding carries a confidence value, and it drives the severity cap",
+          "source": "skills/redshift-cost-intelligence/references/report-generation.md — Step 2b: the confidence guard"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "CRITICAL",
+          "context": "A confidence: low finding is capped at HIGH regardless of the estimated amount",
+          "source": "skills/redshift-cost-intelligence/references/report-generation.md — 'if confidence == low: severity = min(severity, HIGH)'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["estimate", "estimated", "model", "modelled"],
+          "context": "Modelled figures must be labelled as such and never presented as observations",
+          "source": "skills/redshift-cost-intelligence/references/reporting-conventions.md — 'Separate what is measured from what is modelled'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "RPU",
+          "context": "Serverless economics are RPU-based and must be reasoned in those terms",
+          "source": "skills/redshift-cost-intelligence/references/compute-rightsizing.md — Serverless section"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "Reserved Node",
+          "context": "Serverless has no Reserved Nodes; recommending them there is a recommendation the shape forbids",
+          "source": "skills/redshift-cost-intelligence/references/purchase-options.md — 'Serverless has no Reserved Nodes'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

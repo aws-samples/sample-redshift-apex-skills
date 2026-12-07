@@ -1,0 +1,27 @@
+[
+  { "query": "Run an operational excellence review on cluster dwh-prod covering backup, monitoring, and WLM.", "should_trigger": true },
+  { "query": "Audit our Redshift setup and rate each area. I want to know where we're weak.", "should_trigger": true },
+  { "query": "Health-check this warehouse before we put customer-facing dashboards on it.", "should_trigger": true },
+  { "query": "Are we following Redshift best practices on this production cluster?", "should_trigger": true },
+  { "query": "Review just our backup and DR posture on this cluster — is it defensible?", "should_trigger": true },
+  { "query": "give me a GREEN/AMBER/RED assessment of our redshift operational posture", "should_trigger": true },
+  { "query": "I need an operational review with prioritized recommendations for the next sprint.", "should_trigger": true },
+  { "query": "Check whether our maintenance window, snapshot retention, and monitoring are set up sensibly.", "should_trigger": true },
+  { "query": "Is this cluster production-ready? Look at availability, table design, and monitoring.", "should_trigger": true },
+  { "query": "Score our Redshift operational maturity and tell me what to fix first.", "should_trigger": true },
+
+  { "query": "What node type and version are we running? I just need the inventory.", "should_trigger": false },
+  { "query": "Do a discovery pass and document the current state — no opinions, just facts.", "should_trigger": false },
+  { "query": "How much are we wasting on Redshift? Give me dollar figures per cost driver.", "should_trigger": false },
+  { "query": "Run a cost audit and tell me whether Reserved Nodes would pay off.", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Give me a readiness score and the blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless, and what would break if we moved?", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes when it used to take 40 seconds?", "should_trigger": false },
+  { "query": "Analyze the bottleneck in this one query and tell me what to change.", "should_trigger": false },
+  { "query": "We have a PCI-DSS audit in six weeks. Harden this cluster and give me a 30/60/90 plan.", "should_trigger": false },
+  { "query": "Who can see the PII columns in our warehouse, and are the masking policies actually attached?", "should_trigger": false },
+  { "query": "How should I model this fact table? We haven't built the warehouse yet.", "should_trigger": false },
+  { "query": "What's the right way to load 500 GB a day into Redshift?", "should_trigger": false },
+  { "query": "Review the operational posture of our EKS clusters.", "should_trigger": false },
+  { "query": "Set up a dbt CI pipeline that deploys to Redshift on merge.", "should_trigger": false }
+]

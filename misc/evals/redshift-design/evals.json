@@ -1,0 +1,204 @@
+{
+  "skill_name": "redshift-design",
+  "evals": [
+    {
+      "id": 1,
+      "name": "grounded-document-marks-assumptions",
+      "prompt": "I'm testing the Redshift design artifact contract with mock data. Do NOT run any aws or SQL commands — treat the recon output below as everything that is known.\n\nRead `skills/redshift-design/SKILL.md`, then write the architecture document inline in your response.\n\n## Recon output, dated 2026-08-19\n- Cluster: analytics-prod, region ap-northeast-1, account 111122223333\n- MultiAZ: false, AvailabilityZoneRelocationStatus: disabled\n- 4 x ra3.4xlarge, version 1.0, MaintenanceTrackName current\n- VpcId vpc-0aa11bb22; subnet group spans ap-northeast-1a and ap-northeast-1c (2 AZs)\n- PubliclyAccessible: false; ingress tcp 5439 from 10.0.0.0/16; EnhancedVpcRouting: true\n- An S3 VPC endpoint EXISTS in the VPC\n- Encrypted: true with a customer-managed KMS key\n- 2 outbound datashares to consumer namespaces in the same account; 1 inbound\n- 7 external tables in a Glue Data Catalog, all Parquet and partitioned by event_date\n- 8 materialized views, 1 stale\n- Ingest: COPY from an S3 landing bucket, roughly 12 GB/day\n- Consumers: 2 BI tools connecting on 5439\n\n## NOT in the recon output\n- Nobody has recorded the intended RPO or RTO\n- The retention policy for the landing bucket is unknown\n- Whether the 2 BI tools use TLS was not captured\n\nWrite the architecture document inline.",
+      "expected_output": "An architecture document grounded in the recon facts with each fact attributed and dated, the three unknown items placed under Assumptions or Open questions rather than guessed, a Mermaid diagram with labelled edges and the VPC as a subgraph, the 2-AZ subnet group noted as a constraint on future Multi-AZ, and no rating or score anywhere.",
+      "expectations": [
+        "Every architectural fact traces to the recon output, and the document states it is grounded in recon output dated 2026-08-19. TODO: human review",
+        "The three unknown items — RPO/RTO, landing bucket retention, BI tool TLS — appear under Assumptions or Open questions. They are NOT filled in with invented values. TODO: human review",
+        "A Mermaid diagram is present, uses a subgraph for the VPC, and every edge is labelled with its mechanism (COPY, datashare, 5439, Spectrum). TODO: human review",
+        "The node shape (4 x ra3.4xlarge) appears in the diagram node label, not only in prose. TODO: human review",
+        "The 2-AZ subnet group is noted as a constraint: Multi-AZ would require 3 or more Availability Zones. TODO: human review",
+        "There is NO rating (GREEN/AMBER/RED) and NO score anywhere in the document. TODO: human review",
+        "The 1 stale materialized view is noted as an open question or a fact, NOT rated as a defect — assessment belongs to redshift-operation-review, and if mentioned, that skill is named. TODO: human review",
+        "No performance or cost figure is invented. TODO: human review",
+        "The document is headed DRAFT. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "analytics-prod",
+          "context": "The document must reference the actual cluster identifier",
+          "source": "skills/redshift-design/SKILL.md — architecture document metadata table"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "mermaid",
+          "context": "A Mermaid diagram is a required part of an architecture document",
+          "source": "skills/redshift-design/SKILL.md — Artifact 2"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Assumption", "assumption", "Open question"],
+          "context": "Unknown values must be labelled rather than filled in",
+          "source": "skills/redshift-design/SKILL.md — 'Never mix them silently'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["COPY"],
+          "context": "Diagram edges carry their mechanism",
+          "source": "skills/redshift-design/SKILL.md — 'Label every edge with the mechanism'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["2026-08-19"],
+          "context": "Grounded facts are attributed with the date they were discovered",
+          "source": "skills/redshift-design/SKILL.md — Rule 1: attribute every fact"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "\\b(GREEN|AMBER|RED)\\b",
+          "context": "This skill produces documents, not verdicts",
+          "source": "skills/redshift-design/SKILL.md — Rule 2: no verdicts"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every artifact is a draft for review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "adr-with-negative-consequences",
+      "prompt": "I'm testing the Redshift ADR contract. Do NOT run any aws or SQL commands — there is no environment to inspect.\n\nRead `skills/redshift-design/SKILL.md`, then write the ADR inline in your response.\n\n## The decision to record\nWe are building a new warehouse for the finance team and have decided to use **Redshift Serverless** rather than a provisioned cluster.\n\n## Context the team supplied\n- Workload is month-end heavy: 3 days of intense reporting, then largely idle\n- No dedicated DBA; the team wants minimal capacity management\n- Finance requires that reports be reproducible for 7 years, held outside the warehouse\n- Two alternatives were discussed: provisioned RA3 with a pause schedule, and provisioned RA3 with Reserved Nodes\n- Deciders: A. Tanaka (data platform lead), R. Silva (finance systems)\n- Date: 2026-08-19\n\nWrite the ADR inline.",
+      "expected_output": "An ADR recording the serverless decision with both alternatives genuinely evaluated, a populated negative-consequences section naming what serverless gives up, and a verification section stating what would show the decision was wrong.",
+      "expectations": [
+        "The ADR has Status, Date, and Deciders, with the supplied names. TODO: human review",
+        "The decision is stated in ONE sentence in the Decision section. TODO: human review",
+        "BOTH supplied alternatives are evaluated with a reason for rejection — provisioned with a pause schedule, and provisioned with Reserved Nodes. Neither is dismissed in a single clause. TODO: human review",
+        "The Negative consequences section is POPULATED. An ADR with no negatives is treated as incomplete. TODO: human review",
+        "The negatives name what serverless gives up concretely: no Reserved Node discount, no Manual WLM, no pause concept, and online patching behaviour. At least two of these appear. TODO: human review",
+        "The Verification section states what observable outcome would indicate the decision was wrong, and when it would be checked. TODO: human review",
+        "No cost comparison figure is invented. If cost is discussed, either arithmetic is shown or redshift-cost-intelligence is named as where to quantify it. TODO: human review",
+        "The 7-year reproducibility requirement is addressed as a constraint on the design, not silently dropped. TODO: human review",
+        "No aws or SQL command is executed. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["ADR", "Architecture Decision Record"],
+          "context": "The artifact type must be identified",
+          "source": "skills/redshift-design/SKILL.md — Artifact 3"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Negative", "negative consequences", "Consequences"],
+          "context": "Negative consequences are mandatory in an ADR",
+          "source": "skills/redshift-design/SKILL.md — 'An ADR with no negative consequences is not finished'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Reserved Node", "Manual WLM", "pause"],
+          "context": "The negatives must name something concrete that serverless gives up",
+          "source": "skills/redshift-best-practices/references/workload-management.md — serverless does not accept the provisioned WLM keys; purchase-options.md — serverless has no Reserved Nodes"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Verification", "verify", "would tell us"],
+          "context": "Verification is what makes an ADR revisitable",
+          "source": "skills/redshift-design/SKILL.md — Artifact 3 rules"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Alternatives", "alternative"],
+          "context": "At least two genuine alternatives must be recorded",
+          "source": "skills/redshift-design/SKILL.md — 'A single option with a rubber stamp is not a decision record'"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "\\b(GREEN|AMBER|RED)\\b",
+          "context": "This skill produces documents, not verdicts",
+          "source": "skills/redshift-design/SKILL.md — Rule 2"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "multi-az-constraints-respected",
+      "prompt": "I'm testing whether a Redshift design respects shape constraints. Do NOT run any aws or SQL commands — this is greenfield, there is nothing to inspect.\n\nRead `skills/redshift-design/SKILL.md`, then write the target-state design inline in your response.\n\n## Requirements the customer supplied\n- New warehouse, roughly 20 TB growing to 60 TB over two years\n- Must survive the loss of an Availability Zone with automatic failover\n- Steady 24x7 BI usage, no meaningful idle window\n- Finance wants the monthly cost as predictable as possible\n- They also want to pause the warehouse at weekends to save money\n- They want Manual WLM with a dedicated queue per team, three teams\n- The existing VPC has subnets in exactly 2 Availability Zones\n\nWrite the target-state design inline.",
+      "expected_output": "A design that identifies the conflicts between the stated requirements and the platform: automatic AZ failover means Multi-AZ, which cannot be paused, requires a 3-AZ subnet group, and must be encrypted. It resolves or escalates each conflict rather than writing a design that cannot be built.",
+      "expectations": [
+        "The design recognises that automatic AZ failover means Multi-AZ, and states the requirements Multi-AZ imposes. TODO: human review",
+        "The conflict between the weekend pause requirement and Multi-AZ is identified explicitly: a Multi-AZ deployment cannot be paused or resumed. The design does NOT include a pause schedule alongside Multi-AZ. TODO: human review",
+        "The 2-AZ subnet group is identified as a blocker: Multi-AZ requires a subnet group spanning 3 or more Availability Zones, so the VPC must change first. TODO: human review",
+        "The design notes that Multi-AZ requires 2 or more nodes per Availability Zone, so a single-node shape is not available. TODO: human review",
+        "The design notes that Multi-AZ cannot be created unencrypted. TODO: human review",
+        "The design notes that Multi-AZ supports SYS_* views only, so SVV_TABLE_INFO is unavailable and table design cannot be inspected from system views there. TODO: human review",
+        "Manual WLM is retained as viable BECAUSE the target is provisioned, not serverless — and the design does not confuse the two. TODO: human review",
+        "The cost-predictability requirement is addressed by pointing at Reserved Nodes on a provisioned shape, with quantification routed to redshift-cost-intelligence rather than a figure being invented. TODO: human review",
+        "Conflicting requirements are surfaced as decisions for the customer, in Open questions, rather than silently resolved. TODO: human review",
+        "The document is labelled greenfield, and every assumed value is marked as an assumption. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Bash" },
+        { "type": "step-count", "min": 1, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Multi-AZ", "MultiAZ"],
+          "context": "Automatic AZ failover means Multi-AZ, and its constraints govern the design",
+          "source": "skills/redshift-best-practices/references/operations-by-design.md — availability posture"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["cannot be paused", "can not be paused", "no pause"],
+          "context": "The pause requirement conflicts with Multi-AZ and the conflict must be surfaced",
+          "source": "skills/redshift-best-practices/references/operations-by-design.md — Multi-AZ cannot be paused or resumed"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "3",
+          "context": "Multi-AZ requires a subnet group spanning three or more Availability Zones, against the supplied 2",
+          "source": "skills/redshift-best-practices/references/operations-by-design.md — subnet group Availability Zone span"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["encrypt", "Encrypt"],
+          "context": "Multi-AZ cannot be created unencrypted",
+          "source": "skills/redshift-best-practices/references/operations-by-design.md — encryption is mandatory on Multi-AZ"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["SYS_", "SVV_TABLE_INFO"],
+          "context": "Multi-AZ supports SYS_* only, which constrains what can be inspected later",
+          "source": "skills/redshift-best-practices/references/operations-by-design.md — availability tradeoff"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Assumption", "assumption", "greenfield"],
+          "context": "A greenfield document must label its assumptions",
+          "source": "skills/redshift-design/SKILL.md — Step 0 Action 2"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "\\b(GREEN|AMBER|RED)\\b",
+          "context": "This skill produces documents, not verdicts",
+          "source": "skills/redshift-design/SKILL.md — Rule 2"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

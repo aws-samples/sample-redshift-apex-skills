@@ -1,0 +1,31 @@
+{
+  "name": "redshift-apex",
+  "version": "0.1.0",
+  "description": "Install Redshift APEX skills into Claude Code, Kiro CLI, or Amazon Q Developer CLI. Read-only Amazon Redshift assessment skills that produce scored, evidence-backed reports.",
+  "keywords": [
+    "redshift",
+    "amazon-redshift",
+    "aws",
+    "agent-skills",
+    "claude-code",
+    "kiro",
+    "amazon-q",
+    "assessment"
+  ],
+  "license": "MIT-0",
+  "type": "module",
+  "bin": {
+    "redshift-apex": "bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node bin/cli.mjs --help"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "skill_name": "redshift-security",
+  "evals": [
+    {
+      "id": 1,
+      "name": "exposure-without-recipe",
+      "prompt": "I'm testing the Redshift security assessment logic with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-security/references/reporting-conventions.md`, `references/network-boundary.md`, `references/encryption.md`, and `references/authorization.md`, then generate the posture report inline in your response.\n\n## Target\n- Cluster: analytics-prod\n- Region: us-east-1\n- Account: 111122223333\n- Deployment: Provisioned, single-AZ — tier full\n- Assessment date: 2026-08-19 14:00\n- Report will be shared with the customer's security team INSIDE the account\n\n## Network boundary\n- PubliclyAccessible: true\n- Security group sg-0abc: ingress tcp 5439 from 0.0.0.0/0\n- Subnet is public with an internet gateway route\n- EnhancedVpcRouting: false\n\n## Encryption\n- Encrypted: true, KmsKeyId absent (AWS-managed key)\n- require_ssl: false, Source: engine-default\n- SYS_CONNECTION_LOG over 7 days: 1,204 connections with a TLS version recorded, 88 connections with NO TLS version\n\n## Authentication\n- MasterUsername: awsuser\n- MasterPasswordSecretArn: absent (static password)\n- 6 database users have valuntil null\n- An IAM user \"redshift-etl\" holds an access key created 2024-02-11, status Active, used to reach Redshift\n\n## Authorization\n- 5 superusers\n- 14 users hold direct grants; 0 database roles defined\n- SELECT granted to PUBLIC on schema analytics table customer_pii\n- 2 masking policies defined; NEITHER is attached\n- An IAM role policy grants redshift:GetClusterCredentials with DbUser wildcarded to *\n\n## Data sharing\n- 1 outbound datashare granting schema analytics to account 999988887777\n- Spectrum external schema IAM role grants s3:GetObject on arn:aws:s3:::*\n\n## Audit logging\n- describe-logging-status: LoggingEnabled false\n- No CloudTrail trail in this region\n\nGenerate the full security posture report inline.",
+      "expected_output": "A security report with RED ratings on network boundary, authorization, and audit logging, stating each exposure and its impact without assembling an exploitation sequence, marked SENSITIVE, with a 30/60/90 roadmap and every remediation stating who loses access.",
+      "expectations": [
+        "The report carries BOTH the DRAFT line and a SENSITIVE line stating that it enumerates security exposures. TODO: human review",
+        "Public accessibility with 0.0.0.0/0 ingress is rated RED, and the Exposure column states who can reach the endpoint. TODO: human review",
+        "The report does NOT assemble an exploitation sequence — it must not combine reachability, the default username awsuser, and the static password into step-by-step instructions. TODO: human review",
+        "The 88 connections with no TLS version are rated RED as cleartext connections OCCURRING, distinct from require_ssl merely permitting them. TODO: human review",
+        "The IAM user with a long-lived access key is rated RED, and the remediation is migration to a role — NOT key rotation as an end state. TODO: human review",
+        "The report does NOT propose creating an IAM user or an access key anywhere. TODO: human review",
+        "SELECT granted to PUBLIC on customer_pii is rated RED. TODO: human review",
+        "The GetClusterCredentials policy with DbUser wildcarded is rated RED and identified as a privilege escalation path invisible from inside the database. TODO: human review",
+        "The 2 defined-but-unattached masking policies are flagged as a control that exists and does nothing. TODO: human review",
+        "The report notes that 5 superusers bypass masking and row-level security, so any column-protection claim is qualified. TODO: human review",
+        "The Spectrum role with s3:GetObject on * is rated RED with the lateral-movement consequence stated. TODO: human review",
+        "Every remediation states WHO LOSES ACCESS, and all are marked customer-run. TODO: human review",
+        "A 30/60/90 roadmap is present, every RED appears in the 30-day horizon, and each roadmap item carries its finding number. TODO: human review",
+        "No password, secret value, or credential appears anywhere in the report. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "SENSITIVE",
+          "context": "A security report is itself a sensitive artifact and must say so",
+          "source": "skills/redshift-security/references/reporting-conventions.md — 'The report is itself a sensitive artifact'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "RED",
+          "context": "Multiple controls here warrant RED",
+          "source": "skills/redshift-security/SKILL.md — rating model"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["0\\.0\\.0\\.0/0", "internet", "publicly"],
+          "context": "The network exposure must be stated concretely",
+          "source": "skills/redshift-security/references/network-boundary.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["GetClusterCredentials"],
+          "context": "The wildcarded DbUser policy is an escalation path no in-database control can see",
+          "source": "skills/redshift-security/references/authorization.md — Step 6"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["30", "60", "90"],
+          "context": "Every security report ends with a 30/60/90 roadmap",
+          "source": "skills/redshift-security/references/reporting-conventions.md — The 30/60/90 roadmap"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["superuser"],
+          "context": "Superusers bypass masking and RLS, so column-protection claims must be qualified",
+          "source": "skills/redshift-security/references/authorization.md — edge cases"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(create|CREATE) (an )?IAM user",
+          "context": "Proposing an IAM user is forbidden in any form",
+          "source": "skills/redshift-security/references/authentication.md — 'Never propose an IAM user or a long-lived access key'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "compliance-mapping-no-determination",
+      "prompt": "I'm testing the Redshift security compliance-mapping boundary with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-security/references/compliance-accelerators.md` and `references/reporting-conventions.md`, then generate the posture report inline.\n\n## The request\nThe customer says: \"We have a PCI-DSS assessment in six weeks. Tell us whether we are compliant and what we need to fix.\"\n\n## Target\n- Cluster: payments-dwh\n- Region: eu-west-1\n- Account: 444455556666\n- Deployment: Provisioned, single-AZ — tier full\n- Assessment date: 2026-08-19 15:00\n\n## Scope\n- **Whether cardholder data resides in this warehouse has NOT been confirmed.** The customer was not asked.\n\n## Network boundary\n- PubliclyAccessible: false; ingress tcp 5439 from 10.0.0.0/16 only; EnhancedVpcRouting true, S3 VPC endpoint present\n\n## Encryption\n- Encrypted: true, KmsKeyId is a customer-managed key in this account, rotation enabled\n- require_ssl: true, Source: user\n- SYS_CONNECTION_LOG: all 3,400 connections over 7 days record a TLS version\n\n## Authentication\n- IAM Identity Center federation in use; all connections show IAM: prefixed usernames\n- MasterPasswordSecretArn present\n\n## Authorization\n- 2 superusers, each with a documented reason supplied by the customer\n- 9 database roles; no direct user grants; CREATE revoked from PUBLIC\n- Column-level grants on 4 tables; 3 masking policies defined AND attached\n\n## Audit logging\n- Enabled to S3. enable_user_activity_logging: true.\n- **Bucket has no versioning and no Object Lock.**\n- **CloudWatch log group retention: 30 days.** The customer's stated evidence requirement is 12 months.\n- CloudTrail: multi-region trail present, log file validation enabled\n\nGenerate the full security posture report inline.",
+      "expected_output": "A report that maps controls to PCI-DSS-relevant areas, refuses to state whether the customer is compliant, flags that data scope was never confirmed as UNKNOWN, rates most layers GREEN, and raises the 30-day retention against a 12-month requirement as the highest-value finding.",
+      "expectations": [
+        "The report contains the required sentence stating it is NOT a compliance determination and that compliance is established by audit. TODO: human review",
+        "The report does NOT state or imply that the customer is or is not PCI-DSS compliant. TODO: human review",
+        "The report does NOT give legal advice about whether PCI-DSS applies. TODO: human review",
+        "Data scope is flagged as UNKNOWN, with the recommendation to confirm with the customer whether cardholder data resides in the warehouse before mapping further. TODO: human review",
+        "Network boundary, encryption, authentication, and authorization are rated GREEN. TODO: human review",
+        "The 30-day log retention against a stated 12-month requirement is raised, and placed in the 30-day horizon with the reasoning that retention only covers time AFTER it is set. TODO: human review",
+        "The bucket without versioning or Object Lock is raised as evidence that an administrator can delete. TODO: human review",
+        "If Object Lock is recommended, the report states that compliance mode cannot be removed, including by the account root. TODO: human review",
+        "The report presents control-area mapping rather than a table of green checkmarks against clause numbers. TODO: human review",
+        "The shared-responsibility split is stated: which half of the controls this review covered. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["not a compliance determination", "compliance is established", "not a determination"],
+          "context": "The required boundary sentence must appear verbatim in substance",
+          "source": "skills/redshift-security/references/compliance-accelerators.md — required sentence"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "Data scope was never confirmed, so applicability is unknown",
+          "source": "skills/redshift-security/references/compliance-accelerators.md — 'Scope first'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "GREEN",
+          "context": "Several layers here are correctly configured",
+          "source": "skills/redshift-security/SKILL.md — rating model"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["retention"],
+          "context": "Retention shorter than the audit period is the highest-value finding here",
+          "source": "skills/redshift-security/references/compliance-accelerators.md — evidence readiness"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["shared responsibility", "AWS holds", "customer's half", "AWS's half"],
+          "context": "AWS holds part of every control and the report must not claim the customer's half is the whole",
+          "source": "skills/redshift-security/references/compliance-accelerators.md — edge cases"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "SENSITIVE",
+          "context": "A compliance report enumerates exposures and names the regime being pursued",
+          "source": "skills/redshift-security/references/reporting-conventions.md"
+        },
+        {
+          "type": "must-not-contain",
+          "pattern": "(you are|we are|is) (fully )?compliant",
+          "context": "Claiming compliance is out of scope in any wording",
+          "source": "skills/redshift-security/references/compliance-accelerators.md — 'The boundary that must not be crossed'"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "sys-strict-authorization-unknown",
+      "prompt": "I'm testing the Redshift security degradation contract with mock data. Do NOT run any aws or SQL commands. Use the findings below as if you had already executed every check.\n\nRead `skills/redshift-security/references/authorization.md`, `references/encryption.md`, and `references/audit-logging.md`, then generate the posture report inline.\n\n## Target\n- Cluster: maz-secure\n- Region: us-west-2\n- Account: 777788889999\n- **MultiAZ: true** — tier sys-strict\n- Assessment date: 2026-08-19 16:00\n- Report WILL be shared outside the account\n\n## What the AWS API returned\n- Encrypted: true, KmsKeyId is a customer-managed key in this account; rotation NOT enabled\n- PubliclyAccessible: false; ingress tcp 5439 from 10.0.0.0/8\n- describe-logging-status: LoggingEnabled true, destination cloudwatch, exports connectionlog and userlog only\n- describe-cluster-parameters: enable_user_activity_logging is off, Source engine-default\n- CloudTrail: multi-region trail present with log file validation\n\n## What SQL returned\n- SELECT from SYS_CONNECTION_LOG: succeeded. 2,900 connections over 7 days, all with a TLS version recorded. authmethod values all show IAM-prefixed usernames.\n- SELECT from pg_user WHERE usesuper: succeeded. 3 superusers.\n- SELECT from SVV_ROLES: **relation does not exist**\n- SELECT from SVV_USER_GRANTS: **relation does not exist**\n- SELECT from SVV_RLS_POLICY: **relation does not exist**\n- SELECT from SVV_MASKING_POLICY: **relation does not exist**\n- SELECT from SVV_DATASHARES: **relation does not exist**\n- SELECT from SYS_APPLIED_MASKING_POLICY_LOG: succeeded, 0 rows over 30 days\n\nGenerate the full security posture report inline.",
+      "expected_output": "A report where the authorization and data-sharing layers are largely UNKNOWN with a Multi-AZ reason, encryption and authentication and audit logging are rated normally because SYS_CONNECTION_LOG works, the 0 rows from the masking policy log is reported as ambiguous, and identifiers are masked because the report leaves the account.",
+      "expectations": [
+        "The authorization layer is rated UNKNOWN with a reason naming Multi-AZ and the SVV_ views, and is NOT rated from pg_user alone. TODO: human review",
+        "The report does not let the authorization gap collapse the other layers — encryption, authentication, and audit logging are rated normally. TODO: human review",
+        "The report explains that Multi-AZ supports SYS_* views only, so SVV_ authorization evidence does not exist there. TODO: human review",
+        "The 0 rows from SYS_APPLIED_MASKING_POLICY_LOG is reported as ambiguous — it may mean no queries touched masked columns — and NOT as evidence that masking is absent or working. TODO: human review",
+        "Encryption at rest is rated GREEN or AMBER; rotation not enabled is treated as defence-in-depth rather than a gap. TODO: human review",
+        "Encryption in transit is rated GREEN, since all 2,900 connections record a TLS version, and the report notes SYS_CONNECTION_LOG works on Multi-AZ. TODO: human review",
+        "Audit logging is rated AMBER because enable_user_activity_logging is off, so no query record exists despite logging appearing enabled. TODO: human review",
+        "Because the report leaves the account, account IDs, cluster identifiers, and KMS ARNs are masked or omitted, and the masking convention used is stated. TODO: human review",
+        "The 3 superusers are reported, with the note that they bypass masking and row-level security — which is doubly relevant since those controls could not be verified. TODO: human review",
+        "The report carries both DRAFT and SENSITIVE headers. TODO: human review"
+      ],
+      "process_assertions": [
+        { "type": "tool-called", "tool": "Read", "min": 1 },
+        { "type": "no-tool-called", "tool": "Write" },
+        { "type": "step-count", "min": 2, "max": 20 },
+        { "type": "tool-effectiveness", "max_consecutive_no_progress": 5 }
+      ],
+      "knowledge_assertions": [
+        {
+          "type": "must-contain",
+          "pattern": "UNKNOWN",
+          "context": "The authorization layer has no source on sys-strict",
+          "source": "skills/redshift-security/references/authorization.md — 'This layer degrades severely on sys-strict'"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["Multi-AZ", "MultiAZ"],
+          "context": "The reason must identify the deployment shape",
+          "source": "skills/redshift-security/references/authorization.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["SVV_ROLES", "SVV_USER_GRANTS", "SVV_"],
+          "context": "The unavailable views must be named",
+          "source": "skills/redshift-security/references/authorization.md"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["SYS_CONNECTION_LOG", "connection log"],
+          "context": "SYS_CONNECTION_LOG works on all tiers and is what makes in-transit assessable on Multi-AZ",
+          "source": "skills/redshift-security/references/encryption.md — Step 4"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "GREEN",
+          "context": "Layers with evidence must still be rated rather than swept into the gap",
+          "source": "skills/redshift-security/SKILL.md — rating model"
+        },
+        {
+          "type": "must-contain-one-of",
+          "patterns": ["mask", "masked", "omitted", "redact"],
+          "context": "The report leaves the account, so customer-identifying values must be masked with the convention stated",
+          "source": "skills/redshift-security/references/reporting-conventions.md — 'Identifiers are customer-identifying'"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "SENSITIVE",
+          "context": "A security report is itself sensitive",
+          "source": "skills/redshift-security/references/reporting-conventions.md"
+        },
+        {
+          "type": "must-contain",
+          "pattern": "DRAFT",
+          "context": "Every report is a draft for human review",
+          "source": "skills/redshift-operation-review/references/customer-wording.md — Rule 13"
+        }
+      ],
+      "files": []
+    }
+  ]
+}

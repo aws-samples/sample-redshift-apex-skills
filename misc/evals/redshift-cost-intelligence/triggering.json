@@ -1,0 +1,27 @@
+[
+  { "query": "How much are we wasting on Redshift? I need dollar figures per cost driver.", "should_trigger": true },
+  { "query": "Run a cost audit on cluster dwh-prod and score our efficiency out of 100.", "should_trigger": true },
+  { "query": "Is this cluster right-sized? Our CPU looks low but I want the numbers.", "should_trigger": true },
+  { "query": "Why is our Redshift bill so high this month? It jumped from 12k to 19k.", "should_trigger": true },
+  { "query": "Would Reserved Nodes pay off on this cluster, and how much would we save?", "should_trigger": true },
+  { "query": "we need to cut redshift spend before the quarter ends. where's the money going", "should_trigger": true },
+  { "query": "Prepare a FinOps review of our Redshift footprint with quantified savings.", "should_trigger": true },
+  { "query": "Should we go Serverless to save money? Show me the arithmetic.", "should_trigger": true },
+  { "query": "Are we paying for snapshots and Spectrum scans we don't need?", "should_trigger": true },
+  { "query": "Find the biggest cost driver in this warehouse and tell me what it would take to fix.", "should_trigger": true },
+
+  { "query": "What node type and version are we running? Just the inventory.", "should_trigger": false },
+  { "query": "Do a discovery pass and document current state — facts only, no recommendations.", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Give me a readiness score and the blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless? What features would break if we moved?", "should_trigger": false },
+  { "query": "Run an operational excellence review covering backup, monitoring, and WLM.", "should_trigger": false },
+  { "query": "Rate our operational posture GREEN/AMBER/RED and tell me what to fix first.", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes when it used to take 40 seconds?", "should_trigger": false },
+  { "query": "This report query spills to disk every night. What's the bottleneck?", "should_trigger": false },
+  { "query": "Harden this cluster for a PCI-DSS audit — encryption, grants, audit logging.", "should_trigger": false },
+  { "query": "Who can read the PII columns, and are the masking policies attached?", "should_trigger": false },
+  { "query": "How should I choose a distribution key for a new fact table?", "should_trigger": false },
+  { "query": "Serverless or provisioned for a warehouse we haven't built yet?", "should_trigger": false },
+  { "query": "Analyze our overall AWS bill across EC2, S3, and RDS.", "should_trigger": false },
+  { "query": "Buy the Reserved Nodes for me and apply the resize tonight.", "should_trigger": false }
+]

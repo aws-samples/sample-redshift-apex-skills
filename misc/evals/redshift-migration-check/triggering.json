@@ -1,0 +1,27 @@
+[
+  { "query": "Can we move analytics-prod from DC2 to RA3? Give me a readiness score and tell me what's blocking it.", "should_trigger": true },
+  { "query": "We're on 4 x dc2.8xlarge and thinking about RA3. Run a migration readiness assessment.", "should_trigger": true },
+  { "query": "Is our cluster ready for Redshift Serverless, or is something going to break?", "should_trigger": true },
+  { "query": "What's blocking our RA3 migration? I need a go/no-go before the change window.", "should_trigger": true },
+  { "query": "Produce a migration readiness report for cluster dwh-prod targeting ra3.4xlarge — cover sizing, resize path, feature gaps, and a plan.", "should_trigger": true },
+  { "query": "we want to get off dc2 before the reserved nodes expire. can you check whether we can actually do it and what the downtime looks like", "should_trigger": true },
+  { "query": "Score our readiness to move this provisioned warehouse to serverless. We use manual WLM, does that matter?", "should_trigger": true },
+  { "query": "Assess whether our target sizing is right for the node type change and whether elastic resize is even available for us.", "should_trigger": true },
+  { "query": "Are we good to migrate next sprint or should we push it?", "should_trigger": true },
+  { "query": "Check if anything in our warehouse won't survive a move to RA3 — monitoring queries, UDFs, anything.", "should_trigger": true },
+
+  { "query": "Walk me through actually performing the RA3 migration — give me the full step-by-step commands including the snapshot restore and the DNS cutover.", "should_trigger": false },
+  { "query": "Our resize has been stuck in resizing state for 5 hours. How do I debug this and can I roll it back?", "should_trigger": false },
+  { "query": "What node type and version are we running, and which add-ons do we have configured? I just inherited this warehouse.", "should_trigger": false },
+  { "query": "Do a full discovery pass on our Redshift environment — compute, networking, table design, integrations, so we know what we're working with.", "should_trigger": false },
+  { "query": "How much are we wasting on this Redshift cluster? Over-provisioned nodes, idle time, snapshot sprawl.", "should_trigger": false },
+  { "query": "Run a cost audit and tell me our biggest Redshift cost driver in dollars.", "should_trigger": false },
+  { "query": "Should we use RA3 or Serverless for a brand new data warehouse we haven't built yet?", "should_trigger": false },
+  { "query": "Run an operational excellence review on our cluster covering backup, monitoring, and WLM.", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes when it used to take 40 seconds?", "should_trigger": false },
+  { "query": "Harden this cluster for a PCI-DSS audit — encryption, network boundary, grants, audit logging.", "should_trigger": false },
+  { "query": "How do I choose a distribution key for a fact table that joins to three dimensions?", "should_trigger": false },
+  { "query": "What's the upgrade procedure for a self-managed PostgreSQL 14 instance to 16 on EC2?", "should_trigger": false },
+  { "query": "Our COPY jobs are failing with a data type error on about 2% of rows. Help me find the bad records.", "should_trigger": false },
+  { "query": "Set up a CI/CD pipeline so our dbt models deploy to Redshift automatically on merge.", "should_trigger": false }
+]

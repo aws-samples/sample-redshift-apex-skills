@@ -1,0 +1,23 @@
+{
+  "skill_name": "redshift-recon",
+  "status": "NOT_MEASURED",
+  "note": "Placeholder. No scored run has been executed. Freeze real values with 'make snapshot-redshift-recon' after the first passing run. Until status is MEASURED, the regression gate has nothing to compare against and must not be treated as green.",
+  "eval_set_hash": "1e9cded668ab818150df46557f572dde1ed051130002f5ec62d626ddbdb60d9a",
+  "triggering_set_hash": "b3807f03cf3d6180c50fab3cd58455994d96f0618d0ef992e29c21ca0edec8ef",
+  "counts": {
+    "triggering_positives": 10,
+    "triggering_negatives": 14,
+    "task_evals": 3
+  },
+  "layers": {
+    "triggering": { "score": null, "tpr": null, "tnr": null },
+    "process":    { "score": null },
+    "artifact":   { "score": null },
+    "knowledge":  { "score": null },
+    "quality":    { "score": null }
+  },
+  "composite": { "score": null, "grade": null },
+  "without_skill_mean": null,
+  "measured_at": null,
+  "regression_threshold_pp": 5
+}

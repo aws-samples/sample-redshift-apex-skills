@@ -1,0 +1,27 @@
+[
+  { "query": "Harden this Redshift cluster. We have a PCI-DSS audit in six weeks.", "should_trigger": true },
+  { "query": "Is our cluster publicly accessible? I want the network boundary checked properly.", "should_trigger": true },
+  { "query": "Who can see the PII columns in our warehouse, and are the masking policies actually attached?", "should_trigger": true },
+  { "query": "Review our grants. I think too many people have superuser.", "should_trigger": true },
+  { "query": "Give me a 30/60/90 hardening plan for this warehouse.", "should_trigger": true },
+  { "query": "we're prepping for a SOC 2 audit. what evidence can we actually produce from redshift", "should_trigger": true },
+  { "query": "Assess our Redshift security posture across network, encryption, auth, and audit logging.", "should_trigger": true },
+  { "query": "HIPAA on Redshift — what do we need to have in place and what are we missing?", "should_trigger": true },
+  { "query": "Check whether audit logging is on and whether anyone could delete the logs.", "should_trigger": true },
+  { "query": "Our datashares go to two other accounts. Is that boundary safe?", "should_trigger": true },
+
+  { "query": "What node type and version are we running? Just the inventory.", "should_trigger": false },
+  { "query": "Document our current Redshift setup including encryption and audit logging settings — facts only.", "should_trigger": false },
+  { "query": "Run an operational excellence review covering backup, monitoring, WLM, and table design.", "should_trigger": false },
+  { "query": "Rate our operational posture and tell me what to fix first this sprint.", "should_trigger": false },
+  { "query": "How much are we wasting on Redshift? Dollar figures per cost driver.", "should_trigger": false },
+  { "query": "Would shortening our audit log retention save us much money?", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Readiness score and blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless, and what would break?", "should_trigger": false },
+  { "query": "Why is query 4471829 taking 6 minutes now?", "should_trigger": false },
+  { "query": "How should I design row-level security for a warehouse we haven't built yet?", "should_trigger": false },
+  { "query": "Write me the GRANT statements to give the analyst role read access to the reporting schema.", "should_trigger": false },
+  { "query": "Review the security posture of our EKS clusters and IAM roles.", "should_trigger": false },
+  { "query": "Rotate the admin password and revoke the public schema grants for me.", "should_trigger": false },
+  { "query": "Are we legally compliant with GDPR if we enable encryption?", "should_trigger": false }
+]

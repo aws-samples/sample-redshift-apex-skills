@@ -1,0 +1,27 @@
+[
+  { "query": "Why is query 4471829 taking 6 minutes when it used to take 40 seconds?", "should_trigger": true },
+  { "query": "Analyze query 8823001 and tell me where the time is going.", "should_trigger": true },
+  { "query": "This nightly report query spills to disk every run. What's the bottleneck?", "should_trigger": true },
+  { "query": "Our dashboard query timed out again. Can you work out why?", "should_trigger": true },
+  { "query": "this one join is killing us. it scans way more than it should. what do we change", "should_trigger": true },
+  { "query": "Here's the SQL for our slowest query — diagnose it and tell me what to fix.", "should_trigger": true },
+  { "query": "Query 1120384 has huge queue time. Is that WLM or is the query itself bad?", "should_trigger": true },
+  { "query": "Something changed last week and this specific ETL step is now 4x slower. Find the cause.", "should_trigger": true },
+  { "query": "Walk the execution plan for query 5560012 and map the evidence to a bottleneck pattern.", "should_trigger": true },
+  { "query": "Diagnose why this query redistributes so much data and give me prioritized remediation.", "should_trigger": true },
+
+  { "query": "The whole cluster feels slow. Run an operational review across all areas.", "should_trigger": false },
+  { "query": "Rate our query performance posture GREEN/AMBER/RED for the warehouse overall.", "should_trigger": false },
+  { "query": "What node type and version are we running? Just the inventory.", "should_trigger": false },
+  { "query": "Do a discovery pass and document current state — facts only.", "should_trigger": false },
+  { "query": "How much are we wasting on Redshift? Dollar figures per cost driver.", "should_trigger": false },
+  { "query": "Would Reserved Nodes save us money on this cluster?", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Readiness score and blockers.", "should_trigger": false },
+  { "query": "Are we ready for Serverless, and what would break?", "should_trigger": false },
+  { "query": "Harden this cluster for a PCI-DSS audit.", "should_trigger": false },
+  { "query": "How should I choose a sort key for a table we're about to create?", "should_trigger": false },
+  { "query": "What's the right way to model a slowly changing dimension in Redshift?", "should_trigger": false },
+  { "query": "Write me a MERGE statement to upsert from a staging table.", "should_trigger": false },
+  { "query": "Run VACUUM FULL and ANALYZE on the tables you identified.", "should_trigger": false },
+  { "query": "Our COPY jobs fail on 2% of rows with a type error. Find the bad records.", "should_trigger": false }
+]

@@ -1,0 +1,27 @@
+[
+  { "query": "What are we actually running on Redshift? I just inherited this account.", "should_trigger": true },
+  { "query": "Do a full discovery pass on cluster dwh-prod — compute, networking, table design, backups, integrations.", "should_trigger": true },
+  { "query": "Document our current Redshift setup so we have a baseline before the migration.", "should_trigger": true },
+  { "query": "What node type and version is this cluster on, and is it Multi-AZ or single-AZ?", "should_trigger": true },
+  { "query": "Inventory our Redshift environment. I need the facts, not opinions.", "should_trigger": true },
+  { "query": "tell me about our warehouse setup — datashares, external schemas, materialized views, all of it", "should_trigger": true },
+  { "query": "Produce a current-state report for our Redshift workgroup including RPU config and utilization.", "should_trigger": true },
+  { "query": "Before we do anything else, capture what exists in this account for Redshift.", "should_trigger": true },
+  { "query": "Which IAM roles are attached to the cluster and what's the snapshot retention set to?", "should_trigger": true },
+  { "query": "I need a handover document describing this Redshift environment.", "should_trigger": true },
+
+  { "query": "Run an operational excellence review and rate our backup, monitoring, and WLM posture GREEN/AMBER/RED.", "should_trigger": false },
+  { "query": "Audit this cluster and tell me whether we're following best practices in production.", "should_trigger": false },
+  { "query": "How much are we wasting on Redshift? Give me the dollar figures per cost driver.", "should_trigger": false },
+  { "query": "Is this cluster right-sized? Score our cost efficiency out of 100.", "should_trigger": false },
+  { "query": "Can we move this DC2 cluster to RA3? Give me a readiness score and the blockers.", "should_trigger": false },
+  { "query": "Are we ready for Redshift Serverless, and what would break?", "should_trigger": false },
+  { "query": "Why is query 4471829 slow? It used to take 40 seconds and now takes 6 minutes.", "should_trigger": false },
+  { "query": "Harden this cluster for a SOC 2 audit — encryption, grants, audit logging, network boundary.", "should_trigger": false },
+  { "query": "How should I choose a distribution key for a fact table joining three dimensions?", "should_trigger": false },
+  { "query": "Serverless or provisioned for a warehouse we haven't built yet?", "should_trigger": false },
+  { "query": "Write me a COPY statement to load partitioned Parquet from S3 with a manifest.", "should_trigger": false },
+  { "query": "Inventory our EKS clusters and their node groups.", "should_trigger": false },
+  { "query": "Our COPY jobs fail on 2% of rows with a type error. Find the bad records.", "should_trigger": false },
+  { "query": "Set up CloudWatch alarms and an SNS topic for this cluster.", "should_trigger": false }
+]
